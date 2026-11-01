@@ -20,6 +20,8 @@
     zed-editor
   ];
 
+  herdr.serverApp.codesignIdentity = "Apple Development: Chris Stephan (W5825E5963)";
+
   programs.mysql = {
     enable = false;
     runAtLoad = false;

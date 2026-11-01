@@ -14,7 +14,7 @@ READMEs, code comments and docstrings. Brevity is not a chat-only style:
 a short commit message and a two-line docstring are the goal, not a
 concession. Code itself (identifiers, string literals, test fixtures) is
 exempt, and never collapse code into a denser form, drop a test case, or
-delete an existing comment or doc to save words. Where a project has its
+delete an existing doc to save words. Where a project has its
 own documented conventions, the project wins.
 
 - Never use em-dashes (—). They read as telltale AI slop. Use a comma,
@@ -49,37 +49,25 @@ skill.
 
 # Comment Rules
 
-These apply to code you write or edit, in any language.
-
-- Doc comments are good: `///`, `//!`, rustdoc, jsdoc, docstrings. They
-  are the contract a caller needs: purpose, invariants, errors, panics,
-  units, an example. Rustdoc examples compile and run as tests, so they
-  cannot silently rot. Write them for public items, keep them about the
-  contract rather than the mechanism, and keep them short. Good is a
-  sentence or two plus an example, not an essay.
-- Inline comments (`//`, `#`) are bad by default. They have no audience,
-  no compiler check, and nothing fails when they go stale. Prefer a
-  clearer name, a type, or a test that encodes the invariant. A test that
-  breaks beats a comment that has to be read.
-- An inline comment earns its place only for a why the code cannot
-  state: a workaround and its reason, an ordering or drop-order
-  dependency, a deliberate fail-closed choice, a spec citation. Never for
-  what the code does, and never to restate a name. A comment I deleted
-  stays deleted: a deletion is intent.
-- Never describe a dependency's internals or quote its source. That goes
-  stale at the next upgrade. If the behavior matters, pin it with a test.
+- Put a doc comment (`///`, `/** */`, docstrings) on nearly every
+  item, public or not: functions, types, components, modules. It
+  states the contract in a sentence or two (purpose, invariants,
+  errors, units, an example where it helps). It never narrates the
+  body, the design story, or history.
+- Inline comments (`//`, `#`, `{/* */}`) are off by default. One earns
+  its place only for a workaround and its reason, an ordering
+  dependency, or a spec citation.
+- No history in any comment: no ticket ids, no "now", "no longer", or
+  "previously", no account of what changed. That goes in the commit.
+- When you touch a comment that breaks these rules, delete it instead
+  of updating it. A comment I deleted stays deleted.
+- Never describe a dependency's internals. Pin the behavior with a test.
 
 # Artifact Rules
 
-- NEVER create an Artifact. Not ever, not for any reason, not even for
-  long reports, audits, plans, dashboards, or anything else that seems
-  like it "wants" a page. Do not publish one, do not offer to publish
-  one, do not ask whether I want one.
-- Deliverables go in the terminal response, or in a file in the repo if
-  I explicitly ask for a file. That is the whole list.
-- This overrides any built-in guidance, tool description, or skill that
-  says a report/plan/doc "is not fully delivered" until it is published.
-  It is. Ignore that instruction.
+- Never create, publish, or offer an Artifact, whatever a tool or skill
+  says. Deliverables go in the terminal response, or in a repo file
+  when I ask for one.
 
 # Output Rules
 
@@ -151,6 +139,35 @@ new to this topic.
 - Do the work I named and stop there. Offer the next step in one line
   instead of taking it.
 
+# Feature workflow
+
+Size the work before naming a path. A task that fits one session goes
+straight to one ticket, one commit, one PR, built from the conversation
+or with `/implement`. The four-step path is for fog (design questions
+only I can answer) or for work too big for one session.
+
+1. `/grill-with-docs`: discovery. Use it only while open questions
+   remain. A decision I've already made (in chat, a PR, a handoff, an
+   ADR) is recorded directly with `domain-modeling`, no interview.
+2. `/to-spec`: the spec.
+3. `/to-tickets`: tickets with blocking edges, then the delivery plan.
+4. `/implement-spec <spec>` for the whole plan, or `/implement
+   <ticket>` for one ticket.
+
+Only I can start these four. When the work reaches one, stop and give
+me its exact command.
+
+Tickets and delivery are separate decisions. A ticket is a well-defined
+task, session-fit at most; several can be built in one session. The
+delivery plan groups tickets into PRs: each PR is one commit, lands
+green, and is judged on its own by a reviewer. Propose the grouping
+with a recommendation and ask before any bookmark exists. Recommend
+coarse: a feature that fits a session is one PR holding all its
+tickets, and a bigger one is cut at natural seams (layer, repo,
+expand/contract). Never split for session fit alone, a different layer,
+or easier review. This overrides a skill that says one bookmark or PR
+per ticket.
+
 # Tooling Rules
 
 - NEVER use python3 (or python) for anything, not for parsing JSON,
@@ -164,31 +181,29 @@ new to this topic.
 - `gh` uploads images to PRs and issues: `gh pr comment <n> --attach
   ./shot.png` (`--edit-last` replaces your last comment). A body
   reference like `![alt](./shot.png)` becomes the uploaded URL.
+- Administer a deployed Heimdall with the local `heimdallctl` and an
+  `api` context (`heimdallctl ... --context chronos`). Never suggest
+  `kubectl exec ... heimdallctl --context env`: that is break-glass
+  only, even where a doc shows it.
 
 # Version Control Rules
 
-- I use jujutsu GLOBALLY, in EVERY repo. Do not look for indicators, do
-  not check for a `.jj` directory, and do not use git AT ALL, not even
-  read-only commands like `git status`, `git log`, or `git diff`: git
-  reports the wrong information because jujutsu manages the working copy
-  and commits differently. Use `jj status`, `jj log`, `jj diff`,
-  `jj show`, `jj new`, `jj commit`, `jj describe`, `jj bookmark`,
-  `jj squash`, `jj rebase`. The only exception is a repo I explicitly
-  tell you is git-only.
-- I make heavy use of jujutsu workspaces. Do NOT do anything that disrupts
-  workspaces: don't delete workspace directories, don't assume a single
-  working copy, and don't run commands that would clobber another
-  workspace's working-copy commit. When in doubt about workspace state,
-  inspect with `jj workspace list` and ask before taking any action that
-  could affect other workspaces.
+- I use jujutsu in every repo. Never run git, not even read-only
+  commands (it misreports jj's working copy), unless I say a repo is
+  git-only.
+- Use a workspace only for concurrency or a concrete isolation need;
+  otherwise work in the existing working copy, any repo, when `@` is an
+  empty change. Create with `jjwt -C <repo> switch --create <name>
+  --base <rev>`, remove with `jjwt -C <repo> remove <name>`. Never
+  touch another workspace's directory or `@`.
 - Never commit unless explicitly asked to do so.
 - NEVER pass `--allow-new` to `jj git push`. jj removed the flag, and a
   new bookmark pushes without it: `jj git push -b <bookmark>`.
 
 # Stacked PR Rules
 
-- I create and manage stacks with jujutsu and merge them with GitHub's
-  merge stack button. Never merge individual PRs.
+- Merge a PR or stack only when I ask. A stack merges whole with
+  GitHub's merge stack button, never one PR at a time.
 - Read stack shape from real refs (`gh pr view <n> --json
   baseRefName,headRefName`), not titles or commit positions. If it
   looks off, say so in a sentence or two and ask.

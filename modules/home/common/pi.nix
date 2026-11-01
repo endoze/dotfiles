@@ -19,6 +19,11 @@
     ".pi/agent/settings.json".source =
       config.lib.file.mkOutOfStoreSymlink "${userConfig.dotfilesPath}/config/pi/settings.json";
 
+    # RTK transparently rewrites supported bash commands through its Pi extension.
+    # Keep the recovery and bypass guidance in the system prompt so condensed
+    # output is treated as authoritative instead of immediately rerun unfiltered.
+    ".pi/agent/APPEND_SYSTEM.md".source =
+      config.lib.file.mkOutOfStoreSymlink "${userConfig.dotfilesPath}/config/pi/APPEND_SYSTEM.md";
     ".pi/agent/extensions".source =
       config.lib.file.mkOutOfStoreSymlink "${userConfig.dotfilesPath}/config/pi/extensions";
 

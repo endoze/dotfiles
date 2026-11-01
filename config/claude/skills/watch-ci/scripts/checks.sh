@@ -12,6 +12,7 @@ INTERVAL=30
 TIMEOUT=3600
 IGNORE='sonar'
 FAIL_FAST=0
+EMPTY_POLLS=10
 PRS=()
 
 die() {
@@ -32,7 +33,11 @@ PR is a number or a pull request URL. URLs may span repos.
   --interval      seconds between polls (default 30)
   --timeout       seconds before giving up (default 3600)
 
-exit: 0 all green, 1 any red, 2 usage or unknown PR, 3 timed out pending
+A PR that reports no checks, or only checks matching --ignore, for 10
+polls in a row settles with nothing to watch.
+
+exit: 0 all green, 1 any red, 2 usage, unknown PR, or a PR with no checks
+      to watch, 3 timed out pending
 USAGE
   exit 2
 }
@@ -77,12 +82,18 @@ done
 [[ "$TIMEOUT" =~ ^[0-9]+$ ]] || die "--timeout must be whole seconds"
 command -v gh >/dev/null 2>&1 || die "gh not on PATH"
 command -v jq >/dev/null 2>&1 || die "jq not on PATH"
+jq -n --arg ig "$IGNORE" '$ig == "" or ("" | test($ig; "i")) or true' >/dev/null 2>&1 ||
+  die "--ignore is not a valid regex: $IGNORE"
+
+ERRF=$(mktemp)
+trap 'rm -f "$ERRF"' EXIT
 
 LABEL=()
 STATE=()
 SIG=()
 SETTLED=()
 FAILED=()
+EMPTY=()
 
 for pr in "${PRS[@]}"; do
   url=$(gh pr view "$pr" --json url -q .url 2>/dev/null) || die "no such PR: $pr"
@@ -91,6 +102,7 @@ for pr in "${PRS[@]}"; do
   SIG+=("")
   SETTLED+=(0)
   FAILED+=("")
+  EMPTY+=(0)
 done
 
 # Reads `gh pr checks --json name,bucket,link` on stdin. Prints one line:
@@ -112,20 +124,28 @@ summarize() {
 }
 
 poll() {
-  local i=$1 pr=${PRS[$1]} sha checks err summary state line sig
+  local i=$1 pr=${PRS[$1]} sha checks summary state line sig
   sha=$(gh pr view "$pr" --json headRefOid -q '.headRefOid[0:7]' 2>/dev/null) || return 0
-  if ! checks=$(gh pr checks "$pr" --json name,bucket,link 2>&1); then
-    err=$checks
-    grep -qi 'no checks reported' <<<"$err" || return 0
+  if ! checks=$(gh pr checks "$pr" --json name,bucket,link 2>"$ERRF"); then
+    grep -qi 'no checks reported' "$ERRF" || return 0
     checks='[]'
   fi
   summary=$(summarize <<<"$checks")
   line=$(head -n1 <<<"$summary")
   state=${line%% *}
   sig="$sha $line"
+  if [ "$line" = "pending no checks yet" ]; then
+    EMPTY[$i]=$((EMPTY[$i] + 1))
+  else
+    EMPTY[$i]=0
+  fi
   if [ "$sig" != "${SIG[$i]}" ]; then
     printf '%s %s %s\n' "${LABEL[$i]}" "$sha" "$line"
+    SETTLED[$i]=0
   elif [ "$state" != pending ]; then
+    SETTLED[$i]=1
+  elif [ "${EMPTY[$i]}" -ge "$EMPTY_POLLS" ]; then
+    state=none
     SETTLED[$i]=1
   fi
   SIG[$i]=$sig
@@ -138,7 +158,6 @@ timed_out=0
 while :; do
   stop=0
   for i in "${!PRS[@]}"; do
-    [ "${SETTLED[$i]}" = 1 ] && continue
     poll "$i"
     if [ "$FAIL_FAST" = 1 ] && [ -n "${FAILED[$i]}" ]; then
       stop=1
@@ -160,6 +179,7 @@ rc=0
 for i in "${!PRS[@]}"; do
   verdict=${STATE[$i]:-pending}
   [ "$verdict" = pending ] || [ "${SETTLED[$i]}" = 1 ] || verdict="$verdict (unconfirmed)"
+  [ "$verdict" = none ] && verdict="no checks to watch: none reported, or all match --ignore"
   if [ -n "${FAILED[$i]}" ]; then
     verdict=red
     rc=1
@@ -172,6 +192,9 @@ for i in "${!PRS[@]}"; do
   fi
   if [ "${STATE[$i]}" = pending ] && [ "$rc" = 0 ]; then
     rc=3
+  fi
+  if [ "${STATE[$i]}" = none ] && [ "$rc" != 1 ]; then
+    rc=2
   fi
 done
 [ "$timed_out" = 1 ] && echo "timed out after ${TIMEOUT}s"

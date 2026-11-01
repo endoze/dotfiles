@@ -16,7 +16,7 @@ The issue tracker and triage label vocabulary should have been provided to you. 
 
 Check with the user that these seams match their expectations.
 
-3. Write the spec using the template below, then publish it to the project issue tracker. No triage needed.
+3. Write the spec using the template below, then publish it where this feature is tracked: the project issue tracker, or `.scratch/<feature-slug>/spec.md` when the user wants it local. When the user hasn't said which, ask once, recommending the project issue tracker. No triage needed.
 
 <spec-template>
 
@@ -73,3 +73,5 @@ A description of the things that are out of scope for this spec.
 Any further notes about the feature.
 
 </spec-template>
+
+4. End with the next command: `/to-tickets <spec reference>`.

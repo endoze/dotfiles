@@ -28,6 +28,7 @@ in
     "rules"
     "skills"
     "hooks/code-review-layer.sh"
+    "hooks/workspace-guard.sh"
     # Linked but not registered while superpowers is uninstalled. To use it
     # again, re-add its hooks to settings.base.json (see jj history).
     "hooks/superpowers-jj.sh"
