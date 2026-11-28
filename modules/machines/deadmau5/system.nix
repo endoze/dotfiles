@@ -292,6 +292,19 @@
     __GL_SHADER_DISK_CACHE_SIZE = "10737418240";
   };
 
+  # Claude Code reads this machine-wide memory file in every session.
+  environment.etc."claude-code/CLAUDE.md".text = ''
+    # This machine: deadmau5 (NixOS, Hyprland)
+
+    - For root, use `pkexec <cmd>`, never `sudo`. sudo fails without a
+      terminal; pkexec shows me a password dialog, once per call.
+    - pkexec gives the command a minimal PATH. For anything that runs other
+      Nix tools, pass mine through: `pkexec env PATH="$PATH" <cmd>`.
+    - System rebuild: `pkexec env PATH="$PATH" nixos-rebuild switch --flake
+      ~/.dotfiles#deadmau5`. Home-manager needs no root: `home-manager
+      switch --flake ~/.dotfiles#deadmau5`.
+  '';
+
   programs.fish = {
     enable = true;
     shellAliases = {

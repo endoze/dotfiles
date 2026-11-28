@@ -90,11 +90,7 @@
                 ];
                 actions = {
                   create-stream = {
-                    # Speakers are physically cross-wired on the motherboard line
-                    # out (cable routing), so swap channels on this leg only:
-                    # combine FR -> stream FL -> jack's left, and vice versa.
-                    # Other legs (Arctis) stay untouched.
-                    "combine.audio.position" = [ "FR" "FL" ];
+                    "combine.audio.position" = [ "FL" "FR" ];
                     "audio.position" = [ "FL" "FR" ];
                   };
                 };
