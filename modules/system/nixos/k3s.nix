@@ -36,6 +36,13 @@
   systemd.services.k3s = {
     after = [ "zfs.target" "network-online.target" "nvidia-container-toolkit-cdi-generator.service" ];
     wants = [ "zfs.target" "network-online.target" "nvidia-container-toolkit-cdi-generator.service" ];
+    # kine v0.16.5 (k3s v1.36.5) exits k3s when a compaction runs past its
+    # 5s timeout: the DELETE ignores the deadline, then the commit fails
+    # fatally. Under heavy pool I/O compactions take 5s-1m, so k3s crashed
+    # 10 times on 2026-11-27/28. kine v0.16.6/v0.17.3 cancel the DELETE
+    # with the deadline instead (k3s-io/kine#806); drop this once k3s
+    # ships one of those.
+    environment.KINE_COMPACT_TIMEOUT = "5m";
   };
 
   # Drain k3s node before shutdown/reboot to prevent phantom pods
