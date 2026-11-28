@@ -18,6 +18,7 @@ yarn = "3.8.7"
 uv = "latest"
 gleam = "latest"
 pnpm = "latest"
+claude = "2.1.332"
 
 
 [settings]

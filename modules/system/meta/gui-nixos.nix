@@ -37,11 +37,12 @@
     nautilus
     nwg-look
     obs-studio
-    slack
     sushi
     wl-clipboard
-    protontricks
     crosspipe
+  ] ++ lib.optionals pkgs.stdenv.hostPlatform.isx86_64 [
+    slack
+    protontricks
   ];
 
   programs = {

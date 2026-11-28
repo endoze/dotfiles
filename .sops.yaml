@@ -12,6 +12,8 @@ keys:
   - &archimedes age1hr028x348p7k8m9f2wnnrmawqq2tfz78yh5h8cm23nag25k5jqxspcgl42
   # macbook
   - &macbook age1h3mddykwfdnnnh2vrxulznwkqklvzxqhw7edvr0fq0klrumyj33s249yvg
+  # m3-nix (MacBook Pro M3 Max, NixOS)
+  - &m3-nix age1cdsylu06g6a2ug2wxpx64rr45ezsyz89c8fm7h5nas99es88gpvqayh2wn
 
 creation_rules:
   # NixOS system secrets for dosvec
@@ -35,3 +37,4 @@ creation_rules:
           - *workmac
           - *archimedes
           - *macbook
+          - *m3-nix

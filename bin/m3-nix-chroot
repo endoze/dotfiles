@@ -1,0 +1,157 @@
+#!/bin/bash
+# A long-lived chroot into the unlocked Aurora NixOS disk, run from another
+# Linux on the same Mac. Run as root after `cryptsetup open <root> aurora`.
+#
+#   m3-nix-chroot start        mount everything and keep the session open
+#   m3-nix-chroot run CMD...   run CMD inside the chroot (as root)
+#   m3-nix-chroot install SYSTEM [HOME_GENERATION]
+#                              copy built store paths in, make SYSTEM the boot
+#                              default and activate HOME_GENERATION for endoze
+#                              (SOPS_AGE_KEY_FILE also installs the sops key)
+#   m3-nix-chroot stop         end the session; all its mounts go with it
+#
+# The session's mounts live in a private mount namespace held by one
+# process, so nothing propagates to the host. Host /dev, /proc, /sys and
+# /run/udev are bound in as slaves: an unmount inside cannot reach the host.
+set -euo pipefail
+
+mapper=/dev/mapper/aurora
+boot_dev=/dev/disk/by-uuid/8fa8c04c-7c24-55db-bbf5-5b077e43a6a5
+esp_partuuid=e35a0b76-182f-4d03-a1b0-51ff2df8661a
+esp_dev=/dev/disk/by-partuuid/$esp_partuuid
+root=/mnt/m3-nix
+pid_file=/run/m3-nix-chroot.pid
+
+holder_pid() {
+  local pid
+
+  [[ -f $pid_file ]] || return 1
+  pid=$(<"$pid_file")
+  kill -0 "$pid" 2>/dev/null || return 1
+  echo "$pid"
+}
+
+setup_and_hold() {
+  mkdir -p "$root"
+  mount -o subvol=root "$mapper" "$root"
+  mount -o subvol=home "$mapper" "$root/home"
+  mount "$boot_dev" "$root/boot"
+  mount "$esp_dev" "$root/boot/efi"
+
+  for dir in dev proc sys; do
+    mount --rbind "/$dir" "$root/$dir"
+    mount --make-rslave "$root/$dir"
+  done
+
+  mount -t tmpfs tmpfs "$root/run"
+  mkdir -p "$root/run/udev"
+  mount --rbind /run/udev "$root/run/udev"
+  mount --make-rslave "$root/run/udev"
+  ln -sfn "$(readlink -f "$root/nix/var/nix/profiles/system")" "$root/run/current-system"
+
+  echo $$ > "$pid_file"
+  exec sleep infinity
+}
+
+in_session() {
+  nsenter --target "$1" --mount -- "${@:2}"
+}
+
+in_chroot() {
+  in_session "$1" chroot "$root" /run/current-system/sw/bin/env \
+    PATH=/run/current-system/sw/bin:/run/wrappers/bin HOME=/root "${@:2}"
+}
+
+install_generations() {
+  local pid=$1 sys=$2 hm=${3:-} nix daemon_pid
+
+  nix=${NIX:-$(command -v nix)}
+  [[ -x $sys/bin/switch-to-configuration ]] || { echo "$sys is not a NixOS system" >&2; exit 1; }
+
+  if [[ -n ${SOPS_AGE_KEY_FILE:-} ]]; then
+    echo "== sops age key"
+    in_session "$pid" install -d -m 700 "$root/var/lib/sops-nix"
+    in_session "$pid" install -m 600 "$SOPS_AGE_KEY_FILE" "$root/var/lib/sops-nix/key.txt"
+  fi
+
+  echo "== copying store paths"
+  in_session "$pid" "$nix" copy --no-check-sigs --to "local?root=$root" "$sys" ${hm:+"$hm"}
+
+  echo "== system profile and boot loader"
+  in_session "$pid" "$nix" build --store "$root" --profile "$root/nix/var/nix/profiles/system" "$sys"
+  in_session "$pid" sh -c "printf '%s\0' $esp_partuuid > $root/run/aurora-esp"
+  in_chroot "$pid" AURORA_DEVICE_TREE_ESP=/run/aurora-esp NIXOS_INSTALL_BOOTLOADER=1 \
+    "$sys/bin/switch-to-configuration" boot
+
+  [[ -n $hm ]] || return 0
+
+  echo "== home-manager"
+  in_session "$pid" mkdir -p "$root/nix/var/nix/daemon-socket"
+  in_chroot "$pid" "$sys/sw/bin/nix-daemon" --option sandbox false &
+  daemon_pid=$!
+  sleep 3
+  in_session "$pid" chroot --userspec=1000:100 "$root" "$sys/sw/bin/env" -i \
+    HOME=/home/endoze USER=endoze LOGNAME=endoze \
+    PATH="$sys/sw/bin" NIX_REMOTE=daemon XDG_DATA_DIRS="$sys/sw/share" \
+    "$sys/sw/bin/dbus-run-session" --config-file="$sys/sw/share/dbus-1/session.conf" \
+    "$hm/activate" --driver-version 1 || true
+  kill "$daemon_pid" 2>/dev/null || true
+  wait "$daemon_pid" 2>/dev/null || true
+}
+
+case ${1:-} in
+  start)
+    if holder_pid >/dev/null; then
+      echo "already running"
+      exit 0
+    fi
+
+    [[ -b $mapper ]] || { echo "unlock the Aurora disk first: cryptsetup open <root> aurora" >&2; exit 1; }
+
+    setsid unshare --mount --propagation private "$0" __hold </dev/null >/dev/null 2>&1 &
+
+    for _ in $(seq 50); do
+      holder_pid >/dev/null && break
+      sleep 0.1
+    done
+
+    holder_pid >/dev/null || { echo "chroot session failed to start" >&2; exit 1; }
+    echo "started (holder $(holder_pid))"
+    ;;
+  __hold)
+    setup_and_hold
+    ;;
+  run)
+    shift
+    pid=$(holder_pid) || { echo "not running; use: m3-nix-chroot start" >&2; exit 1; }
+    in_chroot "$pid" "$@"
+    ;;
+  install)
+    shift
+    [[ -n ${1:-} ]] || { echo "usage: m3-nix-chroot install SYSTEM [HOME_GENERATION]" >&2; exit 1; }
+    pid=$(holder_pid) || { echo "not running; use: m3-nix-chroot start" >&2; exit 1; }
+    install_generations "$pid" "$@"
+    echo "== done"
+    ;;
+  stop)
+    pid=$(holder_pid) || { echo "not running"; exit 0; }
+
+    [[ $(readlink "/proc/$pid/ns/mnt") != "$(readlink /proc/1/ns/mnt)" ]] ||
+      { echo "holder shares the host mount namespace; refusing to kill" >&2; exit 1; }
+
+    for proc in /proc/[0-9]*; do
+      [[ ${proc#/proc/} == "$pid" ]] && continue
+      [[ $(readlink "$proc/ns/mnt" 2>/dev/null) == "$(readlink "/proc/$pid/ns/mnt")" ]] &&
+        kill "${proc#/proc/}" 2>/dev/null || true
+    done
+
+    sync
+    kill "$pid"
+    rm -f "$pid_file"
+    echo "stopped"
+    ;;
+  *)
+    echo "usage: m3-nix-chroot start | run CMD... | install SYSTEM [HOME] | stop" >&2
+    exit 1
+    ;;
+esac

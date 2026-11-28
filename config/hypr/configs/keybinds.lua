@@ -4,7 +4,6 @@ local terminal    = "ghostty --font-size=16"
 local fileManager = "env GSK_RENDERER=ngl nautilus --no-desktop"
 local menu        = "walker"
 local browser     = "firefox"
-local discord     = "discord"
 local steam       = "env STEAM_FORCE_DESKTOPUI_SCALING=2.0 steam -compat-force-slr off"
 
 local home       = os.getenv("HOME")
@@ -23,8 +22,7 @@ hl.bind(mainMod .. " + S", hl.dsp.exec_cmd(steam))
 hl.bind(mainMod .. " + C", hl.dsp.exec_cmd(hyprScript .. "/clipboard.sh copy"))
 hl.bind(mainMod .. " + V", hl.dsp.exec_cmd(hyprScript .. "/clipboard.sh paste"))
 hl.bind(mainMod .. " + X", hl.dsp.exec_cmd(hyprScript .. "/clipboard.sh cut"))
-hl.bind(mainMod .. " + D", hl.dsp.exec_cmd(
-  [[ps aux | grep '.[D]iscord-wrapped' && hyprctl dispatch 'hl.dsp.workspace.toggle_special("discord")' || ]] .. discord))
+hl.bind(mainMod .. " + D", hl.dsp.exec_cmd(hyprScript .. "/discord.sh"))
 hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd(menu))
 hl.bind("CONTROL + ALT + V", hl.dsp.exec_cmd("walker -m clipboard"))
 
@@ -49,6 +47,12 @@ hl.bind(mainMod .. " + SHIFT + h", hl.dsp.window.swap({ direction = "l" }))
 hl.bind(mainMod .. " + SHIFT + l", hl.dsp.window.swap({ direction = "r" }))
 hl.bind(mainMod .. " + SHIFT + k", hl.dsp.window.swap({ direction = "u" }))
 hl.bind(mainMod .. " + SHIFT + j", hl.dsp.window.swap({ direction = "d" }))
+
+-- code:20 and code:21 are the physical - and = keys, so these survive layout changes.
+hl.bind(mainMod .. " + code:20",         hl.dsp.window.resize({ x = -100, y = 0, relative = true }))
+hl.bind(mainMod .. " + code:21",         hl.dsp.window.resize({ x = 100, y = 0, relative = true }))
+hl.bind(mainMod .. " + SHIFT + code:20", hl.dsp.window.resize({ x = 0, y = -100, relative = true }))
+hl.bind(mainMod .. " + SHIFT + code:21", hl.dsp.window.resize({ x = 0, y = 100, relative = true }))
 
 -- Switch workspaces with mainMod + [0-9], move the active window with SHIFT.
 -- Workspace 10 lives on the 0 key.

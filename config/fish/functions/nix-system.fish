@@ -22,6 +22,8 @@ function nix-system
         set flake_config "deadmau5"
       case dosvec
         set flake_config "dosvec"
+      case m3-nix
+        set flake_config "m3-nix"
       case '*'
         echo "Unknown Linux hostname: $hostname_val"
         return 1
