@@ -100,6 +100,10 @@
 
   programs.fish.enable = true;
 
+  # pkexec refuses to run when $SHELL is not in /etc/shells, and Claude Code
+  # sets $SHELL to home-manager's zsh.
+  environment.shells = [ "/home/${userConfig.username}/.nix-profile/bin/zsh" ];
+
   # NixOS state version for all hosts (single source of truth). Determines
   # defaults for stateful data (file locations, DB versions, daemon defaults).
   # Bumped 24.05 -> 26.05 deliberately after auditing every gated change in

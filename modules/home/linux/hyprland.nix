@@ -16,4 +16,6 @@
       ConditionPathExists=/nonexistent
     '';
   };
+
+  services.hyprpolkitagent.enable = true;
 }
