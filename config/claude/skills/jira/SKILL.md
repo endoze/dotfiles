@@ -20,13 +20,13 @@ literally in the command. No exceptions.**
 
 | Repo (path contains) | Pass exactly                                 | Project key |
 | -------------------- | -------------------------------------------- | ----------- |
-| `c2ai`               | `-c ~/Projects/c2ai/.jira.yml`               | `CTB`       |
+| `chronos`            | `-c ~/Projects/chronos/.jira.yml`            | `CTB`       |
 | `omnius-mc`          | `-c ~/Projects/omnius-mc/.jira.yml`          | `MCTB`      |
 | `f-forge`            | `-c ~/Projects/f-forge/.jira.yml`            | `FF`        |
 | anything else        | STOP — ask the user which `.jira.yml` to use | —           |
 
 ```bash
-jira -c ~/Projects/c2ai/.jira.yml me
+jira -c ~/Projects/chronos/.jira.yml me
 ```
 
 ### Flightline Forge (`f-forge`) lives on `FF`, not `MCTB`
@@ -41,16 +41,37 @@ its own `FF` project. `MCTB` is now Mission Command / Omnius work only.
   omnius-mc config. Look the issue up under `FF`.
 - Never file new Flightline Forge issues on `MCTB`.
 
+### C2AI Security & Compliance (`CSC`) spans repos
+
+`CSC` has no repo of its own: its work lands in Chronos, Flightline Forge, and
+`c2ai_infra`. It lives on the same Jira site as `CTB`, so it uses the chronos
+config with `-p CSC`, from any repo.
+
+- A `CSC-*` key (in a branch name like `phatton722/CSC-31/...`, a commit, a PR
+  title, or from the user) means `-c ~/Projects/chronos/.jira.yml`, whatever repo
+  you are in.
+- Commands addressed by key (`issue view`, `edit`, `move`, `comment add`,
+  `link`) need only the `-c` path.
+- Commands that pick a project (`issue list`, `issue create`, `epic list`,
+  `epic create`) also need `-p CSC`, or they hit `CTB`.
+
+```bash
+jira -c ~/Projects/chronos/.jira.yml issue view CSC-31
+jira -c ~/Projects/chronos/.jira.yml -p CSC issue list --plain
+```
+
 ### Red flags — STOP if you catch any of these
 
 - A `jira` command without `-c <full path>`.
 - Using `$CONFIG`, a variable, `export`, or `$(...)` instead of the literal path.
 - Guessing a config path for an unknown repo instead of asking.
 - "It probably uses the default config" — no, pass the full `-c` path.
-- Worktrees: a worktree under `c2ai/.worktrees/...` still uses the c2ai path, and
+- Worktrees: a worktree under `chronos/.worktrees/...` still uses the chronos path, and
   one under `f-forge/.worktrees/...` still uses the f-forge path.
 - Reaching for the omnius-mc config in `f-forge` because you saw an `MCTB-*` key
   — see the Flightline Forge note above.
+- Asking for a config, or reaching for the f-forge one, because you saw a
+  `CSC-*` key. See the CSC note above.
 
 ## General rules
 
@@ -66,102 +87,102 @@ its own `FF` project. `MCTB` is now Mission Command / Omnius work only.
 ### View / list
 
 ```bash
-jira -c ~/Projects/c2ai/.jira.yml issue view ABC-123                          # render issue
-jira -c ~/Projects/c2ai/.jira.yml issue view ABC-123 --comments 10            # include recent comments
-jira -c ~/Projects/c2ai/.jira.yml issue view ABC-123 --raw                    # full JSON
+jira -c ~/Projects/chronos/.jira.yml issue view ABC-123                          # render issue
+jira -c ~/Projects/chronos/.jira.yml issue view ABC-123 --comments 10            # include recent comments
+jira -c ~/Projects/chronos/.jira.yml issue view ABC-123 --raw                    # full JSON
 
-jira -c ~/Projects/c2ai/.jira.yml issue list --plain --no-truncate            # all issues, plain text
-jira -c ~/Projects/c2ai/.jira.yml issue list -a you@example.com -s~Done --plain   # mine (use your own account)
-jira -c ~/Projects/c2ai/.jira.yml issue list -q'sprint in openSprints() AND assignee = currentUser()' --plain
-jira -c ~/Projects/c2ai/.jira.yml issue list "search text" --plain            # text search
+jira -c ~/Projects/chronos/.jira.yml issue list --plain --no-truncate            # all issues, plain text
+jira -c ~/Projects/chronos/.jira.yml issue list -a you@example.com -s~Done --plain   # mine (use your own account)
+jira -c ~/Projects/chronos/.jira.yml issue list -q'sprint in openSprints() AND assignee = currentUser()' --plain
+jira -c ~/Projects/chronos/.jira.yml issue list "search text" --plain            # text search
 ```
 
 ### Create
 
 ```bash
 # Minimal task
-jira -c ~/Projects/c2ai/.jira.yml issue create --no-input -tTask -s"Summary here" -b"Description body"
+jira -c ~/Projects/chronos/.jira.yml issue create --no-input -tTask -s"Summary here" -b"Description body"
 
 # Bug with labels/priority/assignee
-jira -c ~/Projects/c2ai/.jira.yml issue create --no-input -tBug -yHigh -s"Crash on login" \
+jira -c ~/Projects/chronos/.jira.yml issue create --no-input -tBug -yHigh -s"Crash on login" \
   -lurgent -lregression -a you@example.com -b"Repro steps..."
 
 # Body from stdin (multi-line)
-printf '## Context\n...\n## Steps\n...\n' | jira -c ~/Projects/c2ai/.jira.yml issue create --no-input -tTask -s"Summary"
+printf '## Context\n...\n## Steps\n...\n' | jira -c ~/Projects/chronos/.jira.yml issue create --no-input -tTask -s"Summary"
 
 # Body from a file (good for long descriptions)
-jira -c ~/Projects/c2ai/.jira.yml issue create --no-input -tStory -s"Summary" --template /tmp/desc.md
+jira -c ~/Projects/chronos/.jira.yml issue create --no-input -tStory -s"Summary" --template /tmp/desc.md
 
 # Sub-task (parent required)
-jira -c ~/Projects/c2ai/.jira.yml issue create --no-input -t"Sub-task" -P ABC-100 -s"Subtask summary"
+jira -c ~/Projects/chronos/.jira.yml issue create --no-input -t"Sub-task" -P ABC-100 -s"Subtask summary"
 
 # Custom fields (e.g. story points)
-jira -c ~/Projects/c2ai/.jira.yml issue create --no-input -tStory -s"Title" --custom story-points=3
+jira -c ~/Projects/chronos/.jira.yml issue create --no-input -tStory -s"Title" --custom story-points=3
 ```
 
 ### Edit
 
 ```bash
-jira -c ~/Projects/c2ai/.jira.yml issue edit ABC-123 --no-input -s"New summary" -yHigh
-jira -c ~/Projects/c2ai/.jira.yml issue edit ABC-123 --no-input -a you@example.com     # assign (your own account)
-echo "Updated description" | jira -c ~/Projects/c2ai/.jira.yml issue edit ABC-123 --no-input    # body from stdin
-jira -c ~/Projects/c2ai/.jira.yml issue edit ABC-123 --no-input -lneedsreview                   # append label
-jira -c ~/Projects/c2ai/.jira.yml issue edit ABC-123 --no-input --label -urgent                 # remove label (leading -)
+jira -c ~/Projects/chronos/.jira.yml issue edit ABC-123 --no-input -s"New summary" -yHigh
+jira -c ~/Projects/chronos/.jira.yml issue edit ABC-123 --no-input -a you@example.com     # assign (your own account)
+echo "Updated description" | jira -c ~/Projects/chronos/.jira.yml issue edit ABC-123 --no-input    # body from stdin
+jira -c ~/Projects/chronos/.jira.yml issue edit ABC-123 --no-input -lneedsreview                   # append label
+jira -c ~/Projects/chronos/.jira.yml issue edit ABC-123 --no-input --label -urgent                 # remove label (leading -)
 ```
 
 ### Transition / assign / comment
 
 ```bash
-jira -c ~/Projects/c2ai/.jira.yml issue move ABC-123 "In Progress"
-jira -c ~/Projects/c2ai/.jira.yml issue move ABC-123 Done -R Fixed --comment "Shipped in v1.2"
+jira -c ~/Projects/chronos/.jira.yml issue move ABC-123 "In Progress"
+jira -c ~/Projects/chronos/.jira.yml issue move ABC-123 Done -R Fixed --comment "Shipped in v1.2"
 
-jira -c ~/Projects/c2ai/.jira.yml issue assign ABC-123 you@example.com   # to self (your own account)
-jira -c ~/Projects/c2ai/.jira.yml issue assign ABC-123 jane@example.com
-jira -c ~/Projects/c2ai/.jira.yml issue assign ABC-123 x                          # unassign
+jira -c ~/Projects/chronos/.jira.yml issue assign ABC-123 you@example.com   # to self (your own account)
+jira -c ~/Projects/chronos/.jira.yml issue assign ABC-123 jane@example.com
+jira -c ~/Projects/chronos/.jira.yml issue assign ABC-123 x                          # unassign
 
-jira -c ~/Projects/c2ai/.jira.yml issue comment add ABC-123 "Quick note" --no-input
-printf 'Multi-line\n\ncomment body' | jira -c ~/Projects/c2ai/.jira.yml issue comment add ABC-123 --no-input
+jira -c ~/Projects/chronos/.jira.yml issue comment add ABC-123 "Quick note" --no-input
+printf 'Multi-line\n\ncomment body' | jira -c ~/Projects/chronos/.jira.yml issue comment add ABC-123 --no-input
 ```
 
 ### Link / clone / delete / watch
 
 ```bash
-jira -c ~/Projects/c2ai/.jira.yml issue link ABC-1 ABC-2 Blocks
-jira -c ~/Projects/c2ai/.jira.yml issue unlink ABC-1 ABC-2
-jira -c ~/Projects/c2ai/.jira.yml issue clone ABC-123 -s"Copy of thing"
-jira -c ~/Projects/c2ai/.jira.yml issue delete ABC-123
-jira -c ~/Projects/c2ai/.jira.yml issue watch ABC-123
+jira -c ~/Projects/chronos/.jira.yml issue link ABC-1 ABC-2 Blocks
+jira -c ~/Projects/chronos/.jira.yml issue unlink ABC-1 ABC-2
+jira -c ~/Projects/chronos/.jira.yml issue clone ABC-123 -s"Copy of thing"
+jira -c ~/Projects/chronos/.jira.yml issue delete ABC-123
+jira -c ~/Projects/chronos/.jira.yml issue watch ABC-123
 ```
 
 ### Worklog
 
 ```bash
-jira -c ~/Projects/c2ai/.jira.yml issue worklog add ABC-123 "1h 30m" --no-input
-jira -c ~/Projects/c2ai/.jira.yml issue worklog add ABC-123 "45m" --comment "Investigation" --no-input
+jira -c ~/Projects/chronos/.jira.yml issue worklog add ABC-123 "1h 30m" --no-input
+jira -c ~/Projects/chronos/.jira.yml issue worklog add ABC-123 "45m" --comment "Investigation" --no-input
 ```
 
 ### Epics / sprints
 
 ```bash
-jira -c ~/Projects/c2ai/.jira.yml epic list --plain
-jira -c ~/Projects/c2ai/.jira.yml epic create --no-input -n"Epic name" -s"Summary" -b"Body"
-jira -c ~/Projects/c2ai/.jira.yml epic add ABC-100 ABC-101 ABC-102   # add issues to epic
+jira -c ~/Projects/chronos/.jira.yml epic list --plain
+jira -c ~/Projects/chronos/.jira.yml epic create --no-input -n"Epic name" -s"Summary" -b"Body"
+jira -c ~/Projects/chronos/.jira.yml epic add ABC-100 ABC-101 ABC-102   # add issues to epic
 
-jira -c ~/Projects/c2ai/.jira.yml sprint list --plain
-jira -c ~/Projects/c2ai/.jira.yml sprint add <sprint-id> ABC-101 ABC-102
+jira -c ~/Projects/chronos/.jira.yml sprint list --plain
+jira -c ~/Projects/chronos/.jira.yml sprint add <sprint-id> ABC-101 ABC-102
 ```
 
 ### Open in browser
 
 ```bash
-jira -c ~/Projects/c2ai/.jira.yml open ABC-123
+jira -c ~/Projects/chronos/.jira.yml open ABC-123
 ```
 
 ## Tips
 
-- `jira -c ~/Projects/c2ai/.jira.yml me` prints the configured user. Run it as its own command first, then paste the returned account into `-a`/`-r`. Do NOT use `$(...)` substitution.
+- `jira -c ~/Projects/chronos/.jira.yml me` prints the configured user. Run it as its own command first, then paste the returned account into `-a`/`-r`. Do NOT use `$(...)` substitution.
 - Status filters accept `~` for "not equal": `-s~Done`.
 - For scripts/parsing, use `--plain --no-headers --no-truncate` or `--raw`.
 - `--web` on most mutating commands opens the issue in a browser after success — useful when the user asks to "create and open".
-- `-c ~/Projects/c2ai/.jira.yml` is REQUIRED on every command — see the MANDATORY section above. Never rely on the default config or omit `-c`.
-- See `references/jql.md` for common JQL snippets to combine with `jira -c ~/Projects/c2ai/.jira.yml issue list -q`.
+- `-c ~/Projects/chronos/.jira.yml` is REQUIRED on every command — see the MANDATORY section above. Never rely on the default config or omit `-c`.
+- See `references/jql.md` for common JQL snippets to combine with `jira -c ~/Projects/chronos/.jira.yml issue list -q`.

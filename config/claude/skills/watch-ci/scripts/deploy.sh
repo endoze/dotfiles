@@ -2,8 +2,9 @@
 # Watch one deploy: a GitHub Actions run, then optionally its Kubernetes
 # rollouts.
 #
-# Finds the run by id, or by workflow plus commit, waiting for it to appear
-# (a workflow_run trigger starts only after the upstream workflow ends).
+# Finds the run by id, or by workflow plus commit, waiting for the run on
+# that commit that does work (a workflow_run trigger starts only after the
+# upstream workflow ends).
 # Prints a line per job change, then a verdict. A failed run ends with each
 # failed job's failed steps and the tail of the failed logs.
 
@@ -11,6 +12,7 @@ set -euo pipefail
 
 INTERVAL=30
 TIMEOUT=3600
+WAIT_TIMEOUT=3600
 ROLLOUT_TIMEOUT=300
 LOG_LINES=40
 RUN=""
@@ -18,6 +20,7 @@ WORKFLOW=""
 SHA=""
 PR=""
 BRANCH=""
+JOB=""
 CONTEXT=""
 ROLLOUTS=()
 
@@ -28,22 +31,33 @@ die() {
 
 usage() {
   cat >&2 <<'USAGE'
-usage: deploy.sh [-R OWNER/REPO] TARGET [--rollout NAMESPACE/DEPLOYMENT]...
+usage: deploy.sh [-R OWNER/REPO] TARGET [--job NAME]
+                 [--rollout NAMESPACE/DEPLOYMENT]...
                  [--context KUBE_CONTEXT] [--interval SECONDS]
-                 [--timeout SECONDS] [--rollout-timeout SECONDS]
-                 [--log-lines N]
+                 [--wait-timeout SECONDS] [--timeout SECONDS]
+                 [--rollout-timeout SECONDS] [--log-lines N]
 
 TARGET is one of:
   --run ID|URL
-  --workflow FILE|NAME --pr N           newest run on the PR's merge commit
-  --workflow FILE|NAME --sha SHA        newest run on that commit
-  --workflow FILE|NAME --branch BRANCH  newest run on the branch's head
+  --workflow FILE|NAME --pr N           the run on the PR's merge commit
+  --workflow FILE|NAME --sha SHA        the run on that commit
+  --workflow FILE|NAME --branch BRANCH  the run on the branch's head
 
+  With --workflow, the run is the one on the commit that does work: a run
+  whose every job is gated off (one a pull request's CI triggered, say) is
+  ignored.
+
+  --job              with --workflow, the job that deploys, as GitHub names
+                     it ("deploy / deploy" for a reusable workflow); a run
+                     where it did not run is ignored, and a failed push
+                     run on the commit then ends the watch red
   --rollout          after a green run, wait on `kubectl rollout status`
                      for this deployment; repeatable
   --context          kubectl context for --rollout
   --interval         seconds between polls (default 30)
-  --timeout          seconds to wait for the run (default 3600)
+  --wait-timeout     seconds to wait for the run to appear (default 3600)
+  --timeout          seconds to wait for the run to finish, counted from
+                     when it is found (default 3600)
   --rollout-timeout  seconds per rollout (default 300)
   --log-lines        failed-log lines to print on red (default 40)
 
@@ -82,6 +96,10 @@ while [ $# -gt 0 ]; do
       need_value "$@"
       BRANCH="$2"
       ;;
+    --job)
+      need_value "$@"
+      JOB="$2"
+      ;;
     --rollout)
       need_value "$@"
       ROLLOUTS+=("$2")
@@ -98,6 +116,10 @@ while [ $# -gt 0 ]; do
       need_value "$@"
       TIMEOUT="$2"
       ;;
+    --wait-timeout)
+      need_value "$@"
+      WAIT_TIMEOUT="$2"
+      ;;
     --rollout-timeout)
       need_value "$@"
       ROLLOUT_TIMEOUT="$2"
@@ -112,7 +134,7 @@ while [ $# -gt 0 ]; do
   shift 2
 done
 
-for n in "$INTERVAL" "$TIMEOUT" "$ROLLOUT_TIMEOUT" "$LOG_LINES"; do
+for n in "$INTERVAL" "$TIMEOUT" "$WAIT_TIMEOUT" "$ROLLOUT_TIMEOUT" "$LOG_LINES"; do
   [[ "$n" =~ ^[0-9]+$ ]] || die "durations and counts must be whole numbers"
 done
 for r in ${ROLLOUTS[@]+"${ROLLOUTS[@]}"}; do
@@ -127,6 +149,7 @@ targets=0
 [ "$targets" = 1 ] || die "give exactly one of --run, --sha, --pr, --branch"
 if [ -n "$RUN" ]; then
   [ -z "$WORKFLOW" ] || die "--run takes no --workflow"
+  [ -z "$JOB" ] || die "--run takes no --job"
 else
   [ -n "$WORKFLOW" ] || die "--sha, --pr and --branch need --workflow"
 fi
@@ -140,6 +163,9 @@ fi
 if [ -n "$RUN" ]; then
   RUN=$(sed -E 's|.*/runs/([0-9]+).*|\1|' <<<"$RUN")
   [[ "$RUN" =~ ^[0-9]+$ ]] || die "not a run id or run URL: $RUN"
+  gh run view "$RUN" --json status >/dev/null || die "no such run: $RUN"
+elif ! gh run list --workflow "$WORKFLOW" -L 1 --json databaseId >/dev/null; then
+  die "no such workflow: $WORKFLOW"
 fi
 if [ -n "$PR" ]; then
   merged=$(gh pr view "$PR" --json state,mergeCommit -q '[.state, .mergeCommit.oid // ""] | @tsv') \
@@ -150,27 +176,109 @@ fi
 if [ -n "$BRANCH" ]; then
   SHA=$(gh api "repos/{owner}/{repo}/commits/$BRANCH" --jq .sha 2>/dev/null) \
     || die "no such branch: $BRANCH"
+elif [ -n "$SHA" ]; then
+  full=$(gh api "repos/{owner}/{repo}/commits/$SHA" --jq .sha 2>/dev/null) \
+    || die "no such commit: $SHA"
+  SHA=$full
 fi
 
 start=$(date +%s)
 out_of_time() {
-  [ $(($(date +%s) - start + INTERVAL)) -ge "$TIMEOUT" ]
+  [ $(($(date +%s) - start + INTERVAL)) -ge "$1" ]
+}
+
+# A run did work once a step other than runner setup and teardown started
+# or finished unskipped, in job $job when one is named. A run whose every
+# job was gated off still reports success, and a pull request's CI can
+# trigger one on the same commit as the real deploy.
+DID_WORK='[.jobs[] | select($job == "" or .name == $job) | .steps[]?
+  | select(.name != "Set up job" and .name != "Complete job" and (.name | startswith("Post ") | not))
+  | select(.status == "in_progress" or (.status == "completed" and .conclusion != "skipped" and .conclusion != ""))]
+  | length > 0'
+
+# Ids of WORKFLOW runs triggered by workflow_run: for each push run on SHA
+# that finished, the earliest one created within TRIGGER_WINDOW seconds
+# after it. GitHub stamps a workflow_run run with the default branch's head
+# commit, not the commit that triggered it, so a deploy from any other
+# branch never matches SHA directly.
+TRIGGER_WINDOW=120
+triggered_ids() {
+  local finished
+  finished=$(gh run list --commit "$SHA" -L 50 --json event,status,updatedAt 2>/dev/null |
+    jq -c '[.[] | select(.event == "push" and .status == "completed") | .updatedAt | fromdateiso8601]') ||
+    return 0
+  [ "$finished" != "[]" ] || return 0
+  gh run list --workflow "$WORKFLOW" --event workflow_run -L 20 --json databaseId,createdAt 2>/dev/null |
+    jq -r --argjson finished "$finished" --argjson window "$TRIGGER_WINDOW" '
+      [.[] | {id: .databaseId, c: (.createdAt | fromdateiso8601)}] as $runs
+      | $finished[] as $f
+      | [$runs[] | select(.c - $f >= 0 and .c - $f <= $window)]
+      | (min_by(.c) // empty) | .id' || true
+}
+
+# Prints one line per push run on SHA that failed, was cancelled, or timed
+# out: the upstream CI a workflow_run deploy waits on.
+ci_failures() {
+  gh run list --commit "$SHA" -L 50 --json event,status,conclusion,workflowName,url 2>/dev/null |
+    jq -r '.[] | select(.event == "push" and .status == "completed")
+      | select(.conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out")
+      | "  \(.workflowName) \(.conclusion)  \(.url)"'
 }
 
 if [ -z "$RUN" ]; then
   echo "waiting for a $WORKFLOW run on ${SHA:0:7}"
+  ignored=$'\n'
+  gated=0
   while :; do
-    RUN=$(gh run list --workflow "$WORKFLOW" --commit "$SHA" -L 1 \
-      --json databaseId -q '.[0].databaseId // empty' 2>/dev/null) || RUN=""
-    [ -n "$RUN" ] && break
-    if out_of_time; then
+    ids=$(
+      {
+        gh run list --workflow "$WORKFLOW" --commit "$SHA" -L 20 --json databaseId,event \
+          -q '.[] | select(.event != "workflow_run") | .databaseId' 2>/dev/null || true
+        triggered_ids
+      } | awk 'NF && !seen[$0]++'
+    )
+    for id in $ids; do
+      grep -qxF -- "$id" <<<"$ignored" && continue
+      view=$(gh run view "$id" --json status,conclusion,jobs 2>/dev/null) || continue
+      if jq -e --arg job "$JOB" "$DID_WORK" <<<"$view" >/dev/null; then
+        RUN=$id
+        break 2
+      fi
+      [ "$(jq -r .status <<<"$view")" = completed ] || continue
+      case "$(jq -r .conclusion <<<"$view")" in
+        success | skipped)
+          if [ -n "$JOB" ]; then
+            echo "ignoring run $id: job $JOB did not run"
+          else
+            echo "ignoring run $id: every job was gated off"
+          fi
+          ignored+="$id"$'\n'
+          gated=1
+          ;;
+        *)
+          RUN=$id
+          break 2
+          ;;
+      esac
+    done
+    if [ "$gated" = 1 ]; then
+      failed=$(ci_failures) || failed=""
+      if [ -n "$failed" ]; then
+        echo '---'
+        echo "red: CI failed on ${SHA:0:7}, not deployed"
+        echo "$failed"
+        exit 1
+      fi
+    fi
+    if out_of_time "$WAIT_TIMEOUT"; then
       echo '---'
-      echo "no $WORKFLOW run on ${SHA:0:7} after ${TIMEOUT}s"
+      echo "no $WORKFLOW run did work on ${SHA:0:7} after ${WAIT_TIMEOUT}s"
       exit 3
     fi
     sleep "$INTERVAL"
   done
 fi
+start=$(date +%s)
 
 seen=""
 info=""
@@ -189,7 +297,7 @@ while :; do
     done <<<"$jobs"
     [ "$(jq -r .status <<<"$info")" = completed ] && break
   fi
-  if out_of_time; then
+  if out_of_time "$TIMEOUT"; then
     echo '---'
     echo "run $RUN still running after ${TIMEOUT}s"
     exit 3
@@ -199,7 +307,8 @@ done
 
 echo '---'
 conclusion=$(jq -r .conclusion <<<"$info")
-head_sha=$(jq -r '.headSha[0:7]' <<<"$info")
+head_sha=${SHA:0:7}
+[ -n "$head_sha" ] || head_sha=$(jq -r '.headSha[0:7]' <<<"$info")
 url=$(jq -r .url <<<"$info")
 if [ "$conclusion" != success ]; then
   echo "red: run $conclusion  $url"

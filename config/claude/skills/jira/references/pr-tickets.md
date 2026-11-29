@@ -62,7 +62,7 @@ copy or paraphrase it. End with a blank line and `PR: <pr-url>`.
 Write the body to a temp file with the Write tool, then:
 
 ```bash
-jira -c ~/Projects/c2ai/.jira.yml issue create --no-input -tStory -s"Cut requests, fix rollout deadlock" -a"you@example.com" --template /path/to/body.md
+jira -c ~/Projects/chronos/.jira.yml issue create --no-input -tStory -s"Cut requests, fix rollout deadlock" -a"you@example.com" --template /path/to/body.md
 ```
 
 Use `x` as the assignee to leave it unassigned.
@@ -77,7 +77,7 @@ Use `x` as the assignee to leave it unassigned.
 | `CLOSED` without merging      | ask the user     |
 
 ```bash
-jira -c ~/Projects/c2ai/.jira.yml issue move CTB-123 "Done"
+jira -c ~/Projects/chronos/.jira.yml issue move CTB-123 "Done"
 ```
 
 If a transition name is rejected, try the likely variants (`Review`,
@@ -89,8 +89,8 @@ Once per project, find the active sprint, then add all of that project's new
 keys in one call:
 
 ```bash
-jira -c ~/Projects/c2ai/.jira.yml sprint list --state active --table --plain --columns id,name,state
-jira -c ~/Projects/c2ai/.jira.yml sprint add <sprint-id> CTB-123 CTB-124
+jira -c ~/Projects/chronos/.jira.yml sprint list --state active --table --plain --columns id,name,state
+jira -c ~/Projects/chronos/.jira.yml sprint add <sprint-id> CTB-123 CTB-124
 ```
 
 If no sprint is active, skip it and say so; never guess a future sprint.

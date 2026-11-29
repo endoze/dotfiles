@@ -2,6 +2,7 @@
 
 let
   isLinux = pkgs.stdenv.hostPlatform.isLinux;
+  isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
 
   # Lays files out the way upstream install.sh does, so home-manager can link them.
   whitesurFirefox = pkgs.stdenvNoCC.mkDerivation {
@@ -36,12 +37,23 @@ in
     "${firefoxProfileDir}/chrome/customChrome.css".source = "${whitesurFirefox}/customChrome.css";
   };
 
+  # Darwin runs Mozilla's unwrapped build: the nixpkgs wrapper re-signs the app
+  # ad-hoc, and macOS denies an ad-hoc build access to the profile directory an
+  # earlier build created, which Firefox reports as "already open".
+  # MOZ_LEGACY_PROFILES stops the unwrapped build from rewriting the
+  # home-manager-owned profiles.ini; launchctl setenv reaches Dock launches.
+  launchd.agents.firefox-legacy-profiles = lib.mkIf isDarwin {
+    enable = true;
+    config = {
+      ProgramArguments = [ "/bin/launchctl" "setenv" "MOZ_LEGACY_PROFILES" "1" ];
+      RunAtLoad = true;
+    };
+  };
+
   programs.firefox = {
     enable = true;
-    package = pkgs.firefox;
-    configPath = if pkgs.stdenv.hostPlatform.isDarwin
-      then "${config.home.homeDirectory}/Library/Application Support/Firefox"
-      else "${config.xdg.configHome}/mozilla/firefox";
+    package = if isDarwin then pkgs.firefox-bin-unwrapped else pkgs.firefox;
+    configPath = lib.mkIf isLinux "${config.xdg.configHome}/mozilla/firefox";
 
     profiles = {
       default = {

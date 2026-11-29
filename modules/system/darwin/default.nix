@@ -7,6 +7,7 @@ in
   imports = [
     ./dnsmasq.nix
     ./nix-gc.nix
+    ./sudo-askpass.nix
     ../common/github-keys.nix
   ];
 

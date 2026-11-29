@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Stub gh for test.sh. Answers from $STUB/<key>.<n> files, one per call to a
 # key, repeating the last one. A file holding "ERR:<msg>" fails with <msg>.
+# Logs every call to $STUB/gh.log, and writes $STUB/stderr, when it exists,
+# to stderr on every call.
 set -euo pipefail
 
 serve() {
@@ -22,6 +24,8 @@ serve() {
 }
 
 args="$*"
+echo "$args" >>"$STUB/gh.log"
+[ -f "$STUB/stderr" ] && cat "$STUB/stderr" >&2
 case "$args" in
   "pr view "*"--json url"*)
     [ -f "$STUB/missing-$3" ] && exit 1
@@ -30,8 +34,22 @@ case "$args" in
   "pr view "*"--json headRefOid"*) serve "head-$3" ;;
   "pr view "*"--json state,mergeCommit"*) serve "merge-$3" ;;
   "pr checks "*) serve "checks-$3" ;;
-  "api repos/{owner}/{repo}/commits/"*) serve "branch" ;;
-  "run list "*) serve "runlist" ;;
+  "api repos/{owner}/{repo}/commits/"*)
+    ref=${2##*/}
+    [ -f "$STUB/missing-$ref" ] && exit 1
+    if ls "$STUB"/branch.* >/dev/null 2>&1; then serve "branch"; else echo "$ref"; fi
+    ;;
+  "run list --workflow "*" -L 1 --json databaseId")
+    [ -f "$STUB/missing-workflow" ] && exit 1
+    echo '[]'
+    ;;
+  "run list "*"--event workflow_run"*) serve "triggered" ;;
+  "run list "*"--workflow"*) serve "runlist" ;;
+  "run list "*) serve "oncommit" ;;
+  "run view "*" --json status")
+    ls "$STUB/run-$3".* >/dev/null 2>&1 || exit 1
+    echo '{}'
+    ;;
   "run view "*"--log-failed"*) serve "log-$3" ;;
   "run view "*) serve "run-$3" ;;
   *)

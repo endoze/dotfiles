@@ -7,8 +7,7 @@
   "editorPaddingX": 0,
   "packages": [
     "npm:@rahularya01/pi-cursor@1.4.34",
-    "git:github.com/nil0ft/pi-extension-claude-code",
-    "git:github.com/obra/superpowers",
+    "~/.pi/agent/local/claude-code",
     "npm:pi-smart-fetch",
     "npm:@tintinweb/pi-subagents",
     "npm:pi-hashline-edit-pro"

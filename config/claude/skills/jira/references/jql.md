@@ -3,7 +3,7 @@
 Pass any of these via `-q '<jql>'`. Combine with `--plain` for parseable output.
 
 Every invocation still needs `-c` with the full config path typed out literally,
-e.g. `jira -c ~/Projects/c2ai/.jira.yml issue list -q'...'`. Never use `$CONFIG`,
+e.g. `jira -c ~/Projects/chronos/.jira.yml issue list -q'...'`. Never use `$CONFIG`,
 a shell variable, or the default config. See the MANDATORY section in SKILL.md.
 
 ## Assignment / ownership

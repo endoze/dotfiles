@@ -73,4 +73,29 @@ if test "$hostname" = RVL-MBP-0103
       end
     end
   end
+
+  function gh-notif-sweep -d "Mark done GitHub notifications for closed, merged, or draft PRs in the given repos; dry run unless --apply"
+    argparse a/apply -- $argv; or return
+    if test (count $argv) -eq 0
+      echo "usage: gh-notif-sweep [--apply] owner/repo..." >&2
+      return 64
+    end
+
+    for repo in $argv
+      set -l notifs (gh api --paginate "repos/$repo/notifications?all=true&is_done=false&per_page=50" \
+        | jq -sc 'add // [] | map(select(.subject.type == "PullRequest"))')
+      test "$notifs" = "[]"; and continue
+
+      set -l open_prs (gh api --paginate "repos/$repo/pulls?state=open&per_page=100" --jq '.[] | select(.draft | not) | .url'); or return 1
+      set -l keep (printf '%s\n' $open_prs | jq -Rsc 'split("\n") | map(select(length > 0))')
+
+      set -l sweep (printf '%s' $notifs | jq -c --argjson keep "$keep" 'map(select(.subject.url | IN($keep[]) | not))')
+      printf '%s' $sweep | jq -r --arg repo $repo '.[] | "\($repo)  \(.subject.type)  \(.subject.title)"'
+
+      if set -q _flag_apply
+        printf '%s' $sweep | jq -r '.[].id' \
+          | xargs -P 8 -I '{}' gh api -X DELETE 'notifications/threads/{}' --silent; or return 1
+      end
+    end
+  end
 end
