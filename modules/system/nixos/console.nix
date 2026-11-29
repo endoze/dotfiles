@@ -63,7 +63,9 @@ in
 {
   services.kmscon = {
     enable = true;
-    package = inputs.ghostcon.packages.${pkgs.stdenv.hostPlatform.system}.kmscon;
+    package = pkgs.callPackage "${inputs.ghostcon}/package.nix" {
+      inherit (inputs.ghostcon.inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system}) libghostty-vt;
+    };
     useXkbConfig = true;
     config = {
       hwaccel = true;

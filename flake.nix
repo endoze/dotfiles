@@ -4,6 +4,13 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
 
+    # Apple Silicon hardware stack (Aurora kernel, Mesa, firmware, boot) for
+    # m3-nix. Does not follow nixpkgs: its signed cache covers the kernel and
+    # Mesa only for its own pinned nixpkgs, so m3-nix builds on that pin.
+    aurora = {
+      url = "github:aurora-silicon/nixos-aurora/channel-testing";
+    };
+
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -120,6 +127,27 @@
         workmac = { system = "aarch64-darwin"; os = "darwin"; };
         archimedes = { system = "x86_64-linux"; os = "nixos"; };
         dosvec = { system = "x86_64-linux"; os = "nixos"; };
+        # MacBook Pro M3 Max on Omarchy/Arch: the Aurora kernel and Mesa stay on
+        # pacman (Nix's Mesa has no M3 GPU support), so home-manager only.
+        m3-omarchy = { system = "aarch64-linux"; os = "home"; };
+        m3-nix = {
+          system = "aarch64-linux";
+          os = "nixos";
+          nixpkgsInput = inputs.aurora.inputs.nixpkgs;
+          nixosExtraModules = [
+            inputs.aurora.inputs.apple-silicon.nixosModules.default
+            inputs.aurora.nixosModules.default
+            inputs.aurora.nixosModules.image
+            inputs.aurora.nixosModules.installed
+            inputs.monban.nixosModules.default
+            ({ ... }: {
+              nixpkgs.overlays = [
+                inputs.aurora.inputs.apple-silicon.overlays.default
+                inputs.aurora.overlays.default
+              ];
+            })
+          ];
+        };
         deadmau5 = {
           system = "x86_64-linux";
           os = "nixos";
@@ -164,6 +192,7 @@
       nixosConfigurations = lib.mapAttrs
         (name: m: mkNixosSystem {
           inherit name;
+          inherit (m) system nixpkgsInput;
           extraModules = m.nixosExtraModules;
         })
         (machinesWithOs "nixos");

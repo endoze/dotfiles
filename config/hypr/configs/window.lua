@@ -32,7 +32,7 @@ hl.window_rule({
 })
 
 hl.window_rule({
-  match     = { class = "^(discord)$" },
+  match     = { class = "^(discord|vesktop)$" },
   float     = true,
   center    = true,
   size      = { 1450, 850 },

@@ -6,12 +6,27 @@
 ---- MONITORS ----
 ------------------
 
-hl.monitor({
-  output = "desc:Microstep MPG272UX OLED 0x01010101",
-  mode = "3840x2160@120",
-  position = "0x0",
-  scale = 1.33,
-})
+local function hostname()
+  local ok, file = pcall(io.open, "/etc/hostname", "r")
+
+  if not ok or file == nil then
+    return ""
+  end
+
+  local name = file:read("*l") or ""
+
+  file:close()
+
+  return name
+end
+
+local machine = "configs/machines/" .. hostname()
+local machine_file = io.open(os.getenv("HOME") .. "/.config/hypr/" .. machine .. ".lua", "r")
+
+if machine_file ~= nil then
+  machine_file:close()
+  require(machine)
+end
 
 -- Fallback rule for anything else that gets plugged in.
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })

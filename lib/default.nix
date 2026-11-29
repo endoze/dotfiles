@@ -5,7 +5,7 @@
 let
   lib = inputs.nixpkgs.lib;
 
-  supportedSystems = [ "x86_64-linux" "aarch64-darwin" "x86_64-darwin" ];
+  supportedSystems = [ "x86_64-linux" "aarch64-linux" "aarch64-darwin" "x86_64-darwin" ];
   forAllSystems = lib.genAttrs supportedSystems;
 
   nixpkgsFor = forAllSystems (system: import inputs.nixpkgs {
@@ -85,16 +85,17 @@ let
       };
     };
 
-  mkNixosSystem = { name, extraModules ? [ ] }:
-    inputs.nixpkgs.lib.nixosSystem {
-      system = "x86_64-linux";
+  mkNixosSystem = { name, system ? "x86_64-linux", nixpkgsInput ? null, extraModules ? [ ] }:
+    let nixpkgsSrc = if nixpkgsInput == null then inputs.nixpkgs else nixpkgsInput; in
+    nixpkgsSrc.lib.nixosSystem {
+      inherit system;
       modules = [
         inputs.sops-nix.nixosModules.sops
         ../modules/system/nixos/default.nix
         ../modules/machines/${name}/system.nix
       ] ++ extraModules;
       specialArgs = mkSpecialArgs {
-        userConfig = mkUserConfig { system = "x86_64-linux"; };
+        userConfig = mkUserConfig { inherit system; };
         systemName = name;
       };
     };
@@ -110,7 +111,8 @@ let
         description = "Nix system tuple for this machine.";
       };
       os = lib.mkOption {
-        type = lib.types.enum [ "darwin" "nixos" ];
+        # "home": home-manager only, for a non-NixOS Linux host (e.g. Arch).
+        type = lib.types.enum [ "darwin" "nixos" "home" ];
         description = "OS-level configuration built alongside home-manager.";
       };
       homeExtraModules = lib.mkOption {
@@ -124,6 +126,11 @@ let
       nixosExtraModules = lib.mkOption {
         type = lib.types.listOf lib.types.unspecified;
         default = [ ];
+      };
+      nixpkgsInput = lib.mkOption {
+        type = lib.types.nullOr lib.types.unspecified;
+        default = null;
+        description = "nixpkgs flake the NixOS system builds on; null means this flake's nixpkgs.";
       };
     };
   };
@@ -149,6 +156,8 @@ let
           throw "machine '${name}': os='darwin' requires a Darwin system, got '${m.system}'"
         else if m.os == "nixos" && sysIsDarwin then
           throw "machine '${name}': os='nixos' requires a Linux system, got '${m.system}'"
+        else if m.os == "home" && sysIsDarwin then
+          throw "machine '${name}': os='home' requires a Linux system, got '${m.system}'"
         else m;
     in
     lib.mapAttrs validate evaluated;

@@ -51,21 +51,24 @@
     ghostty
     gimp
     libnotify
-    lutris
     montserrat
     mpv
     networkmanagerapplet
     playerctl
-    r2modman
     slurp
-    discord
     wf-recorder
     wtype
     xdg-utils
     youtube-tui
     pear-desktop
     quickemu
+  ] ++ lib.optionals pkgs.stdenv.hostPlatform.isx86_64 [
     quickgui
+    lutris
+    r2modman
+    discord
+  ] ++ lib.optionals pkgs.stdenv.hostPlatform.isAarch64 [
+    vesktop
   ];
 
   gtk = {

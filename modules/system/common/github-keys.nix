@@ -4,7 +4,7 @@ let
   githubUser = userConfig.username;
   publicKeysFile = builtins.readFile (pkgs.fetchurl {
     url = "https://github.com/${githubUser}.keys";
-    sha256 = "iCQsSHJ2IYC7bXb7v/ifYJHcV3W3OiLnshr0bF4RcoY=";
+    sha256 = "rbp43CqC5Xsmuq+uljTI/ln3ZD0kaXPnCkRkezANt/c=";
   });
   publicKeys = lib.splitString "\n" (lib.removeSuffix "\n" publicKeysFile);
 in
