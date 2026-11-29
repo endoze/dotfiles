@@ -1,9 +1,7 @@
 { config, pkgs, lib, userConfig, ... }:
 
 let
-  # Post-apply hook, invoked by the picker as `wallpaper-picker-reload <wallpaper>`.
-  # Updates the symlink awww restores on login. (The wallust recolor that used to
-  # run here is gone: the bar, menus, shirase and walker use a fixed palette now.)
+  # The picker QML calls this by name after applying a wallpaper.
   wallpaper-picker-reload = pkgs.writeShellScriptBin "wallpaper-picker-reload" ''
     set -uo pipefail
     wallpaper="''${1:-}"
@@ -14,9 +12,7 @@ let
     ${pkgs.coreutils}/bin/ln -sf "$wallpaper" "$HOME/.config/hypr/current-wallpaper"
   '';
 
-  # Launcher: the picker only displays pre-generated thumbnails (it does not
-  # scan the wallpaper folder), so keep the thumbnail cache in sync, then open
-  # the carousel. Regenerates missing/stale thumbs and prunes orphans.
+  # The picker shows only pre-generated thumbnails, so sync them before opening it.
   wallpaper-picker = pkgs.writeShellScriptBin "wallpaper-picker" ''
     set -uo pipefail
     src="$HOME/Pictures/Wallpapers"
@@ -49,7 +45,6 @@ in
     wallpaper-picker-reload
   ];
 
-  # Live-editable (out-of-store symlink), same pattern as eww.nix.
   xdg.configFile."quickshell/wallpaper-picker".source =
     config.lib.file.mkOutOfStoreSymlink "${userConfig.dotfilesPath}/config/quickshell/wallpaper-picker";
 }

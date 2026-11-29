@@ -1,10 +1,5 @@
-# archimedes - NixOS router configuration
-# 4-port 2.5GbE Intel PCIe NIC (igc driver): 1 WAN + 3 LAN bridged
-# Management access via onboard eth0 (192.168.1.99)
-#
-# TODOs before going live (NIC not yet arrived):
-#   eth0/eth1/eth2/eth3 - replace with real PCIe NIC interface names
-#   192.168.1.x         - replace with dosvec's actual LAN IP (pihole)
+# archimedes - router: 4-port 2.5GbE PCIe NIC (1 WAN, 3 LAN bridged),
+# managed over onboard eth0. The commented-out blocks wait on that NIC.
 { config, pkgs, lib, userConfig ? { }, systemConfig ? { }, sourceRoot, ... }:
 
 {
@@ -16,9 +11,6 @@
     ../../system/nixos/attic-cache.nix
   ];
 
-  # ==========================================================================
-  # sops-nix secrets configuration
-  # ==========================================================================
   sops = {
     age.keyFile = "/home/${userConfig.username}/.config/sops/age/keys.txt";
     defaultSopsFile = sourceRoot + "/secrets/archimedes.enc.yaml";
@@ -32,15 +24,12 @@
 
   networking.hostName = "archimedes";
 
-  # Disable NetworkManager — router needs declarative interface control.
-  # NM conflicts with bridge members and networking.nat.
+  # NetworkManager conflicts with bridge members and networking.nat.
   networking.networkmanager.enable = lib.mkForce false;
   networking.useDHCP = false;
 
-  # Management interface: onboard NIC, keeps SSH reachable at 192.168.1.99
   networking.interfaces."eth0".useDHCP = true;
 
-  # LAN bridge, WAN, and NAT — commented out until PCIe NIC arrives
   # networking.bridges."br-lan".interfaces = [ "REPLACE_LAN1" "REPLACE_LAN2" "REPLACE_LAN3" ];
   # networking.interfaces."br-lan" = {
   #   ipv4.addresses = [{ address = "192.168.1.1"; prefixLength = 24; }];
@@ -52,17 +41,15 @@
   #   internalInterfaces = [ "br-lan" ];
   # };
 
-  # IP forwarding and router-appropriate kernel params
   boot.kernel.sysctl = {
     "net.ipv4.ip_forward" = 1;
-    "net.ipv4.conf.all.rp_filter" = 2; # loose — needed with multiple interfaces
+    "net.ipv4.conf.all.rp_filter" = 2; # Strict mode drops traffic across multiple interfaces
     "net.ipv4.conf.default.rp_filter" = 2;
     "net.netfilter.nf_conntrack_max" = 131072;
     "net.core.default_qdisc" = "fq";
     "net.ipv4.tcp_congestion_control" = "bbr";
   };
 
-  # DNS forwarding + DHCP — disabled until PCIe NIC is installed
   # services.dnsmasq = {
   #   enable = true;
   #   settings = {
@@ -78,7 +65,6 @@
   #   };
   # };
 
-  # DoH proxy — disabled until PCIe NIC is installed
   # services.dnscrypt-proxy2 = {
   #   enable = true;
   #   settings = {
@@ -87,7 +73,6 @@
   #   };
   # };
 
-  # Tailscale in server mode — advertises LAN subnet for remote access
   services.tailscale = {
     useRoutingFeatures = "server";
     authKeyFile = config.sops.secrets."tailscale-authkey".path;
@@ -105,18 +90,17 @@
     wants = [ "sops-nix.service" ];
   };
 
-  # Fix Tailscale UDP GRO forwarding warning on management interface
+  # Tailscale warns about UDP GRO forwarding on eth0 without this.
   services.udev.extraRules = ''
     ACTION=="add", SUBSYSTEM=="net", KERNEL=="eth0", RUN+="${pkgs.ethtool}/bin/ethtool -K eth0 rx-udp-gro-forwarding on rx-gro-list off"
   '';
 
   networking.firewall = {
     enable = true;
-    allowedTCPPorts = [ 22 ]; # SSH reachable from WAN/management
+    allowedTCPPorts = [ 22 ];
     trustedInterfaces = [ "br-lan" "tailscale0" ];
   };
 
-  # sshguard: whitelist management LAN and future router LAN
   services.sshguard.whitelist = lib.mkForce [
     "127.0.0.0/8"
     "100.64.0.0/10" # Tailscale
@@ -124,7 +108,6 @@
     "192.168.1.0/24" # LAN
   ];
 
-  # Disable desktop-oriented services pulled in by default.nix
   services.printing.enable = lib.mkForce false;
   services.pipewire.enable = lib.mkForce false;
 

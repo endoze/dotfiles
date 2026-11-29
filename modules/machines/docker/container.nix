@@ -1,5 +1,4 @@
-# NixOS container configuration for Docker image built with dockerTools
-# This creates a pure Nix-based Docker image without using a Dockerfile
+# Docker image built with dockerTools, without the Dockerfile.
 #
 # Build: nix build .#packages.x86_64-linux.dockerImage
 # Load: ./result | docker load
@@ -7,13 +6,11 @@
 { pkgs, lib, userConfig, systemConfig, inputs, sourceRoot, ... }:
 
 let
-  # User configuration
   username = userConfig.username;
   homeDirectory = "/home/${username}";
   uid = 1000;
   gid = 100; # users group
 
-  # Home-manager configuration for the container
   homeManagerConfig = inputs.home-manager.lib.homeManagerConfiguration {
     inherit pkgs;
     modules = [
@@ -27,13 +24,10 @@ let
     };
   };
 
-  # Get the home-manager activation package
   hmActivation = homeManagerConfig.activationPackage;
 
-  # The dotfiles source directory
   dotfilesSource = sourceRoot;
 
-  # Create /etc files as a derivation
   etcFiles = pkgs.runCommand "etc-files" { } ''
         mkdir -p $out/etc
 
@@ -71,7 +65,6 @@ let
     EOF
   '';
 
-  # All packages to include in the image
   imagePackages = [
     pkgs.bashInteractive
     pkgs.coreutils
@@ -93,47 +86,40 @@ let
 
 in
 {
-  # Build Docker image using streamLayeredImage
   dockerImage = pkgs.dockerTools.streamLayeredImage {
     name = "dotfiles-nix";
     tag = "latest";
 
-    # Use buildEnv to properly merge packages and avoid duplicate path errors
+    # buildEnv merges the packages; a plain list hits duplicate path errors.
     contents = pkgs.buildEnv {
       name = "image-root";
       paths = imagePackages;
       pathsToLink = [ "/bin" "/etc" "/lib" "/share" "/nix" ];
     };
 
-    # Set up filesystem at build time using fakeroot
     fakeRootCommands = ''
-      # Create home directory structure
       mkdir -p .${homeDirectory}/.config
       mkdir -p .${homeDirectory}/.local/share
       mkdir -p .${homeDirectory}/.local/state
       mkdir -p .${homeDirectory}/.cache
       mkdir -p .${homeDirectory}/.dotfiles
 
-      # Copy dotfiles from source to writable location
       cp -r ${dotfilesSource}/* .${homeDirectory}/.dotfiles/ 2>/dev/null || true
       cp -r ${dotfilesSource}/.[!.]* .${homeDirectory}/.dotfiles/ 2>/dev/null || true
 
-      # Make dotfiles writable (they come from nix store as read-only)
+      # The copies come from the read-only store.
       chmod -R u+w .${homeDirectory}/.dotfiles
 
-      # Create nix profile directories and set up profile symlink
       mkdir -p ./nix/var/nix/profiles/per-user/${username}
       mkdir -p ./nix/var/nix/gcroots/per-user/${username}
       ln -sf ${hmActivation} .${homeDirectory}/.nix-profile
 
-      # Link home-manager files directly (activation script doesn't work in fakeroot)
-      # Link .config entries
+      # Linked by hand because the home-manager activation script doesn't work in fakeroot.
       for item in ${hmActivation}/home-files/.config/*; do
         name=$(basename "$item")
         ln -sf "$item" .${homeDirectory}/.config/"$name"
       done
 
-      # Link .local/share entries
       if [ -d "${hmActivation}/home-files/.local/share" ]; then
         for item in ${hmActivation}/home-files/.local/share/*; do
           name=$(basename "$item")
@@ -141,7 +127,6 @@ in
         done
       fi
 
-      # Link top-level dotfiles (like .bashrc, .profile, etc.)
       for item in ${hmActivation}/home-files/.*; do
         name=$(basename "$item")
         if [ "$name" != "." ] && [ "$name" != ".." ] && [ "$name" != ".config" ] && [ "$name" != ".local" ]; then
@@ -149,11 +134,9 @@ in
         fi
       done
 
-      # Create tmp directories
       mkdir -p ./tmp ./var/tmp ./run
       chmod 1777 ./tmp ./var/tmp
 
-      # Set ownership for all user directories
       chown -R ${toString uid}:${toString gid} .${homeDirectory}
       chown -R ${toString uid}:${toString gid} ./nix/var/nix/profiles/per-user/${username}
       chown -R ${toString uid}:${toString gid} ./nix/var/nix/gcroots/per-user/${username}
@@ -181,6 +164,5 @@ in
     };
   };
 
-  # Export the activation script for reference
   activationPackage = homeManagerConfig.activationPackage;
 }

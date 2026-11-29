@@ -11,13 +11,9 @@
     ../nixos/nix-ld.nix
   ];
 
-  # Inter is the UI face for the eww bar, shirase and monban. The greeter runs
-  # as its own user before login, so it only sees system fonts; home-manager
-  # installing Inter for endoze is not enough for the login screen.
-  #
-  # corefonts gives Steam a font literally named Arial. Steam's CEF can't
-  # resolve fontconfig aliases (Arial -> Liberation Sans, sans-serif), so when
-  # its Motiva Sans web font fails to load, every label renders blank.
+  # Inter: the monban greeter runs before login and sees only system fonts.
+  # corefonts: Steam's CEF can't resolve fontconfig aliases and renders blank
+  # labels without a font literally named Arial.
   fonts.packages = [
     pkgs.inter
     pkgs.corefonts
@@ -63,13 +59,10 @@
     portal = {
       enable = true;
       extraPortals = with pkgs; [
-        # xdg-desktop-portal-hyprland is added automatically by programs.hyprland;
-        # xdg-desktop-portal-wlr is removed — it claims the same interfaces
-        # (screencopy/screencast) and causes Discord/Chrome/OBS to pick wrong portal.
+        # No xdg-desktop-portal-wlr: it claims the same screencast interfaces
+        # as the hyprland portal and Discord/Chrome/OBS pick the wrong one.
         xdg-desktop-portal-gtk
       ];
-      # Explicit routing prevents ambiguity when multiple portals are present.
-      # hyprland handles screencopy/screencast; gtk handles everything else.
       config.common.default = "*";
       config.hyprland = {
         default = [ "hyprland" "gtk" ];

@@ -3,10 +3,7 @@
 let
   isLinux = pkgs.stdenv.hostPlatform.isLinux;
 
-  # WhiteSur Firefox theme, "darker" variant: compact chrome (toolbar on top,
-  # tab strip below, centered URL pill). Assembled the way the upstream install.sh
-  # does, into one chrome/ directory, so home-manager can link it into the profile.
-  # Only on Linux; the Darwin machines keep stock Firefox.
+  # Lays files out the way upstream install.sh does, so home-manager can link them.
   whitesurFirefox = pkgs.stdenvNoCC.mkDerivation {
     pname = "whitesur-firefox-theme";
     version = "0-unstable-2026-10-03";
@@ -46,14 +43,12 @@ in
       then "${config.home.homeDirectory}/Library/Application Support/Firefox"
       else "${config.xdg.configHome}/mozilla/firefox";
 
-    # Configure Firefox profiles
     profiles = {
       default = {
         id = 0;
         name = "default";
         isDefault = true;
 
-        # Configure search engines
         search = {
           default = "ddg";
           force = true;
@@ -76,9 +71,7 @@ in
           };
         };
 
-        # Configure Firefox settings (about:config)
         settings = {
-          # Disable search suggestions
           "browser.search.suggest.enabled" = false;
           "browser.urlbar.suggest.searches" = false;
           "browser.urlbar.suggest.quicksuggest.sponsored" = false;
@@ -95,42 +88,33 @@ in
           "keyword.enabled" = true;
           "browser.fixup.alternate.enabled" = true;
 
-          # Privacy settings
           "privacy.trackingprotection.enabled" = true;
           "privacy.trackingprotection.socialtracking.enabled" = true;
           "privacy.trackingprotection.cryptomining.enabled" = true;
           "privacy.trackingprotection.fingerprinting.enabled" = true;
 
-          # Block location requests
           "permissions.default.geo" = 2; # 0=always ask, 1=allow, 2=block
 
-          # Block notification requests
           "permissions.default.desktop-notification" = 2; # 0=always ask, 1=allow, 2=block
 
-          # Performance settings
           "gfx.webrender.all" = true;
           "media.ffmpeg.vaapi.enabled" = true;
           "media.hardware-video-decoding.force-enabled" = true;
 
-          # UI customization
           "browser.tabs.inTitlebar" = 1;
           "browser.compactmode.show" = true;
-          "browser.uidensity" = if isLinux then 0 else 1; # 0=normal, 1=compact, 2=touch (WhiteSur needs normal)
+          "browser.uidensity" = if isLinux then 0 else 1; # 0=normal, 1=compact; WhiteSur needs normal
 
-          # Font settings
           "font.size.variable.x-western" = 18;
 
-          # Scaling settings for HiDPI displays
           "layout.css.devPixelsPerPx" = if pkgs.stdenv.hostPlatform.isLinux then "1.75" else "-1.0";
 
-          # Dark mode settings
           "browser.theme.content-theme" = 0; # 0=dark, 1=light, 2=system
           "browser.theme.toolbar-theme" = 0; # 0=dark, 1=light, 2=system
-          "extensions.activeThemeID" = "firefox-compact-dark@mozilla.org"; # Use built-in dark theme
-          "ui.systemUsesDarkTheme" = 1; # Tell websites system uses dark theme
+          "extensions.activeThemeID" = "firefox-compact-dark@mozilla.org";
+          "ui.systemUsesDarkTheme" = 1;
           "layout.css.prefers-color-scheme.content-override" = 0; # 0=dark, 1=light, 2=system
 
-          # Behavior settings
           "browser.startup.page" = 3; # 0=blank, 1=home, 2=last visited, 3=resume previous
           "browser.startup.homepage" = "https://start.duckduckgo.com";
           "browser.newtabpage.enabled" = false;
@@ -139,15 +123,12 @@ in
           "browser.showQuitWarning" = false;
           "browser.warnOnQuit" = false;
 
-          # Startup optimization settings
-          "browser.sessionstore.restore_on_demand" = true; # Don't load all tabs at once
-          "browser.sessionstore.restore_pinned_tabs_on_demand" = true; # Lazy load pinned tabs
-          "browser.sessionstore.max_resumed_crashes" = 0; # Skip crash recovery checks
+          "browser.sessionstore.restore_on_demand" = true;
+          "browser.sessionstore.restore_pinned_tabs_on_demand" = true;
+          "browser.sessionstore.max_resumed_crashes" = 0;
 
-          # Linux-specific optimizations
-          "accessibility.force_disabled" = 1; # Disable accessibility services if not needed
+          "accessibility.force_disabled" = 1;
 
-          # Disable all Firefox Home content
           "browser.newtabpage.activity-stream.feeds.topsites" = false;
           "browser.newtabpage.activity-stream.showSearch" = false;
           "browser.newtabpage.activity-stream.feeds.section.topstories" = false;
@@ -164,11 +145,9 @@ in
           "browser.newtabpage.activity-stream.feeds.asrouterfeed" = false;
           "browser.newtabpage.activity-stream.showSponsoredCheckboxes" = false;
 
-          # Developer settings
           "devtools.chrome.enabled" = true;
           "devtools.debugger.remote-enabled" = true;
 
-          # Disable telemetry
           "datareporting.healthreport.uploadEnabled" = false;
           "datareporting.policy.dataSubmissionEnabled" = false;
           "toolkit.telemetry.unified" = false;
@@ -177,15 +156,12 @@ in
           "toolkit.telemetry.archive.enabled" = false;
           "toolkit.telemetry.coverage.opt-out" = true;
 
-          # Disable Pocket
           "extensions.pocket.enabled" = false;
           "browser.newtabpage.activity-stream.section.highlights.includePocket" = false;
 
-          # Enable extensions by default
-          "extensions.autoDisableScopes" = 0; # Don't auto-disable any extensions
+          "extensions.autoDisableScopes" = 0;
 
-          # Disable AI features
-          "browser.ai.control.default" = "blocked"; # Global AI kill switch (Firefox 148+)
+          "browser.ai.control.default" = "blocked"; # Firefox 148+
           "browser.ml.enable" = false;
           "browser.ml.chat.enabled" = false;
           "browser.ml.chat.sidebar" = false;
@@ -203,20 +179,18 @@ in
           "browser.tabs.groups.smart.userEnabled" = false;
           "extensions.ml.enabled" = false;
 
-          # Scrollbar width (pixels) and disable hover expansion
           "widget.non-native-theme.scrollbar.size.override" = 18;
           "widget.non-native-theme.scrollbar.style" = 0;
           "widget.gtk.overlay-scrollbars.enabled" = false;
           "widget.non-native-theme.gtk.scrollbar.round-thumb" = true;
 
-          # Disable password manager
-          "signon.rememberSignons" = false; # Disable saving passwords
-          "signon.autofillForms" = false; # Disable autofilling login forms
-          "signon.generation.enabled" = false; # Disable password generation
-          "signon.management.page.breach-alerts.enabled" = false; # Disable breach alerts
+          "signon.rememberSignons" = false;
+          "signon.autofillForms" = false;
+          "signon.generation.enabled" = false;
+          "signon.management.page.breach-alerts.enabled" = false;
           "signon.management.page.breachAlertUrl" = "";
         } // lib.optionalAttrs isLinux {
-          # Required by the WhiteSur Firefox theme (see whitesurFirefox above).
+          # Required by the WhiteSur theme.
           "toolkit.legacyUserProfileCustomizations.stylesheets" = true;
           "browser.tabs.drawInTitlebar" = true;
           "svg.context-properties.content.enabled" = true;
@@ -225,7 +199,6 @@ in
           "layers.acceleration.force-enabled" = true;
         };
 
-        # Install extensions
         extensions.packages = with pkgs.nur.repos.rycee.firefox-addons; [
           ublock-origin
           darkreader
@@ -234,8 +207,6 @@ in
           bitwarden
         ];
 
-        # Chrome styling: WhiteSur "darker" on Linux (files linked into chrome/ via
-        # home.file below), nothing on Darwin.
         userChrome = lib.optionalString isLinux ''
           @import "WhiteSur/theme-darker.css";
           @import "customChrome.css";
@@ -252,7 +223,6 @@ in
       };
     };
 
-    # Configure policies (enterprise policies)
     policies = {
       DisableTelemetry = true;
       DisableFirefoxStudies = true;
@@ -262,7 +232,6 @@ in
       DisplayMenuBar = "default-off";
       SearchBar = "unified";
 
-      # Configure default preferences for all profiles
       Preferences = {
         "browser.contentblocking.category" = {
           Value = "standard";

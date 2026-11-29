@@ -10,11 +10,9 @@ in
     ../common/github-keys.nix
   ];
 
-  # Disable nix-darwin's management of Nix since we're using Determinate Nix
-  # Determinate Nix handles the nix daemon and configuration itself
+  # Determinate Nix manages the daemon and its config.
   nix.enable = false;
 
-  # Enable Touch ID for sudo  
   security.pam.services.sudo_local.touchIdAuth = true;
 
   system.defaults = {
@@ -34,20 +32,16 @@ in
     LaunchServices.LSQuarantine = false;
   };
 
-  # Create /etc/zshrc that loads the nix-darwin environment
   programs.zsh.enable = true;
 
-  # Platform specific
   nixpkgs.hostPlatform = "aarch64-darwin";
   nixpkgs.config.allowUnfree = true;
 
   system.stateVersion = 6;
 
-  # IMPORTANT: This requires the actual macOS username to be set in users.local.nix
-  # The username must match an existing user on the system
+  # Must name an existing macOS user.
   system.primaryUser = username;
 
-  # User configuration - define the user for nix-darwin
   users.users.${username} = {
     name = username;
     home = userConfig.homeDirectory or "/Users/${username}";

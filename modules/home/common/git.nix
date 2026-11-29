@@ -89,7 +89,7 @@
         navigate = true;
         light = false;
         side-by-side = true;
-        syntax-theme = "TwoDark"; # Change this to your preferred bat theme
+        syntax-theme = "TwoDark";
       };
     };
   };

@@ -9,14 +9,11 @@
       dates = "weekly";
     };
 
-    # Preserve the pre-24.11 NixOS default: keep running containers alive
-    # across docker daemon restarts. NixOS flipped this default to upstream's
-    # `false` at stateVersion 24.11; pin it so bumping stateVersion doesn't
-    # change daemon-restart behavior.
+    # stateVersion >= 24.11 defaults this to false; pinned so containers
+    # keep surviving daemon restarts.
     daemon.settings.live-restore = true;
   };
 
-  # Allow Docker containers to communicate with host services
   networking.firewall.trustedInterfaces = [ "docker0" ];
 
   users.users.${userConfig.username}.extraGroups = [ "docker" ];

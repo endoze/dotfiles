@@ -6,10 +6,8 @@
     ../common/github-keys.nix
   ];
 
-  # Allow unfree packages
   nixpkgs.config.allowUnfree = true;
 
-  # Nix configuration
   nix = {
     package = pkgs.nixVersions.stable;
     settings = {
@@ -25,7 +23,6 @@
     };
   };
 
-  # Boot configuration
   boot = {
     loader = {
       systemd-boot.enable = true;
@@ -33,23 +30,18 @@
       timeout = 3;
     };
 
-    # Clean /tmp on boot
     tmp.cleanOnBoot = true;
 
-    # Enable NTFS support
     supportedFilesystems = [ "ntfs" ];
   };
 
-  # Networking
   networking = {
     networkmanager.enable = true;
   };
 
-  # Time zone and locale
   time.timeZone = "America/New_York";
   i18n.defaultLocale = "en_US.UTF-8";
 
-  # Enable basic services
   services = {
     openssh = {
       enable = true;
@@ -78,10 +70,8 @@
       ];
     };
 
-    # Enable CUPS for printing
     printing.enable = true;
 
-    # Enable sound
     pipewire = {
       enable = true;
       alsa.enable = true;
@@ -90,7 +80,6 @@
     };
   };
 
-  # User configuration
   users.users.${userConfig.username} = {
     isNormalUser = true;
     extraGroups = [ "wheel" "networkmanager" "audio" "video" ];
@@ -104,10 +93,7 @@
   # sets $SHELL to home-manager's zsh.
   environment.shells = [ "/home/${userConfig.username}/.nix-profile/bin/zsh" ];
 
-  # NixOS state version for all hosts (single source of truth). Determines
-  # defaults for stateful data (file locations, DB versions, daemon defaults).
-  # Bumped 24.05 -> 26.05 deliberately after auditing every gated change in
-  # the pinned nixpkgs; the only one that applied to this config was docker's
-  # live-restore default, which is pinned explicitly in docker.nix.
+  # Shared by all hosts. Bump only after auditing the gated changes; docker.nix
+  # pins live-restore for the 26.05 bump.
   system.stateVersion = "26.05";
 }

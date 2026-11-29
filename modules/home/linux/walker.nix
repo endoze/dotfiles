@@ -1,39 +1,6 @@
-{ pkgs, inputs, ... }:
-
-# Hand-rolled walker wallpaper picker replaced by waypaper (modules/home/linux/waypaper.nix).
-# Keeping the wiring below commented out for reference / easy revert.
-#
-# let
-#   system = pkgs.stdenv.hostPlatform.system;
-#
-#   wallpaperProvider = inputs.elephant.packages.${system}.elephant-providers.overrideAttrs (_: {
-#     src = pkgs.runCommand "elephant-src-with-wallpaper" { } ''
-#       cp -r ${inputs.elephant}/. $out
-#       chmod -R u+w $out
-#       mkdir -p $out/internal/providers/wallpaper
-#       cp ${./elephant-wallpaper/setup.go} $out/internal/providers/wallpaper/setup.go
-#     '';
-#
-#     buildPhase = ''
-#       runHook preBuild
-#       go build -buildmode=plugin -buildvcs=false -trimpath -o wallpaper.so ./internal/providers/wallpaper
-#       runHook postBuild
-#     '';
-#
-#     installPhase = ''
-#       runHook preInstall
-#       mkdir -p $out/lib/elephant/providers
-#       cp wallpaper.so $out/lib/elephant/providers/
-#       runHook postInstall
-#     '';
-#   });
-# in
+{ ... }:
 
 {
-  # xdg.configFile."elephant/providers/wallpaper.so" = {
-  #   source = "${wallpaperProvider}/lib/elephant/providers/wallpaper.so";
-  # };
-
   programs.walker = {
     enable = true;
     runAsService = true;
@@ -44,8 +11,6 @@
         next     = [ "Down" "ctrl j" ];
         previous = [ "Up"   "ctrl k" ];
       };
-      # Apps and calc only. Files stay behind the explicit "find " prefix below so
-      # ordinary queries never surface random files.
       providers.default = [ "desktopapplications" "calc" ];
       providers.prefixes = [
         { prefix = ";"; provider = "providerlist"; }
@@ -70,13 +35,8 @@
       ];
     };
 
-    # Glass launcher: one glass box high on the screen, magnifier +
-    # large query row, accent-pill selection. Fixed palette shared with the eww
-    # bar, power menu, shirase and monban (no wallust). Blur comes from the
-    # Hyprland layer rule for the "walker" namespace in config/hypr/configs/window.lua.
+    # Blur comes from the "walker" layer rule in config/hypr/configs/window.lua.
     themes.glass = {
-      # layout.xml: default walker layout with the box anchored near the top,
-      # 680px wide, sized to content (at most ~7 rows), plus a magnifier icon before the entry.
       layouts.layout = ''
         <?xml version="1.0" encoding="UTF-8"?>
         <interface>

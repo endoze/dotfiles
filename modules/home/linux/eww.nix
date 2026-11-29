@@ -1,12 +1,9 @@
 { config, pkgs, lib, sourceRoot, userConfig, ... }:
 
 let
-  # eww 0.6.0's StatusNotifierWatcher silently queues if another process claims
-  # the org.kde.StatusNotifierWatcher dbus name first (watcher.rs:200 omits
-  # DoNotQueue). When that happens, eww's host registration goes to the squatter's
-  # watcher, and after the squatter dies eww owns the name but with empty internal
-  # state -- tray icons never display. This start script proves eww won the race
-  # before returning, so units ordered After=eww.service can rely on a working tray.
+  # eww 0.6.0 queues instead of failing when another process holds the
+  # org.kde.StatusNotifierWatcher name, which leaves the tray empty. This
+  # returns only once eww has won that race.
   eww-start = pkgs.writeShellScript "eww-start" ''
     set -euo pipefail
 
@@ -60,15 +57,7 @@ in
     "eww".source = config.lib.file.mkOutOfStoreSymlink "${userConfig.dotfilesPath}/config/eww";
   };
 
-  # Run the daemon in foreground so its stdout/stderr land in the journal
-  # (journalctl --user -u eww-daemon). Without --no-daemonize, eww forks into
-  # the background and systemd loses both lifecycle control and log visibility.
-  #
-  # Ordering: After=graphical-session.target so we don't force a target restart
-  # at switch-to-configuration time. WantedBy+After is fine -- Wants= doesn't
-  # block target activation, so the target reaches active first, then eww
-  # starts. All SNI client units (nm-applet, blueman-applet, sunshine) are
-  # likewise After=graphical-session.target, so there's no cycle.
+  # --no-daemonize: otherwise eww forks away from systemd and its logs.
   systemd.user.services.eww-daemon = {
     Unit = {
       Description = "ElKowar's wacky widgets - daemon";
@@ -88,9 +77,8 @@ in
     };
   };
 
-  # Tray-ready gate. Opens the bar window then blocks until eww has won the
-  # StatusNotifierWatcher race (see eww-start above). SNI clients depend on
-  # this unit, not eww-daemon, so they only start once the tray is usable.
+  # Tray clients depend on this unit, not eww-daemon, so they start only once
+  # the tray works.
   systemd.user.services.eww = {
     Unit = {
       Description = "ElKowar's wacky widgets - bar window";

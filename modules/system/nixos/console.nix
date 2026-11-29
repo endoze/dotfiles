@@ -1,12 +1,6 @@
-# Userspace console on tty2-6: kmscon built on Ghostty's terminal engine
-# (ghostcon), styled from config/ghostty so the console matches Ghostty.
-#
-# Shared with Ghostty: font-family, theme palette/background/foreground,
-# cursor-color, cursor-style, cursor-style-blink. Ghostty settings in
-# config/ghostty/config override the theme, same as Ghostty does.
-#
-# Not shared: font-size. Ghostty sizes in points under Hyprland's scaling;
-# kmscon sizes in raw pixels on the 4K panel, so it needs its own value.
+# Console on tty2-6 (ghostcon), styled from config/ghostty. font-size is not
+# shared: Ghostty sizes in points under Hyprland's scaling, kmscon in raw
+# pixels on the 4K panel.
 { pkgs, lib, inputs, ... }:
 
 let

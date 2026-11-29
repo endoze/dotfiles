@@ -12,10 +12,9 @@ let
     exec ${pkgs.python3}/bin/python3 -I ${palmGuardSrc}/palm-guard "$@"
   '';
 
-  # Aurora's U-Boot finds its own ESP only on an NVMe controller compatible
-  # with "apple,nvme-ans2"; the J516C device tree lists only the t6031/t8103
-  # names, so it falls back to the first ESP on the disk (Omarchy's). Add the
-  # generic name to the J516C tree in Stage 2 after Aurora rewrites it.
+  # Aurora's U-Boot finds its own ESP only on an "apple,nvme-ans2" controller,
+  # which the J516C device tree doesn't list, so it boots Omarchy's ESP. Add
+  # that name to the Stage 2 tree after Aurora rewrites it.
   patchStage2Nvme = pkgs.writeShellApplication {
     name = "m3-nix-patch-stage2-nvme";
     runtimeInputs = with pkgs; [ dtc gnugrep coreutils ];
@@ -109,9 +108,7 @@ in
   # the disk unlock prompt with Plymouth there, but "minimal" turns it off.
   boot.plymouth.enable = true;
 
-  # The shared greeter forces Vulkan (deadmau5's NVIDIA). The M3's G15 GPU has
-  # an OpenGL driver (aurora_dri) but no working Vulkan one, so cage exited
-  # at once and left the screen black.
+  # The shared greeter forces Vulkan, which the M3's G15 GPU lacks (OpenGL only).
   programs.monban.greeterEnvironment = lib.mkForce { WLR_RENDERER = "pixman"; };
 
   sops = {
@@ -132,7 +129,6 @@ in
   };
   services.resolved.settings.Resolve.Domains = lib.mkForce "~.";
 
-  # Caps Lock: Control when held, Escape when tapped.
   services.keyd = {
     enable = true;
     keyboards.default = {
@@ -150,8 +146,7 @@ in
     AttrKeyboardIntegration=internal
   '';
 
-  # Switch the touchpad off briefly while typing (libinput cannot ignore a
-  # palm that was already resting on the pad).
+  # libinput cannot ignore a palm already resting on the pad when typing starts.
   systemd.services.palm-guard = {
     description = "Disable the built-in trackpad briefly while typing";
     wantedBy = [ "multi-user.target" ];

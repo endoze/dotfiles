@@ -1,6 +1,5 @@
-# buildFHSEnv for compiling language toolchains via mise on NixOS
+# FHS environment for compiling language toolchains with mise on NixOS.
 #
-# Usage:
 #   nix develop ~/.dotfiles#mise-compile   # interactive shell
 #   nix run ~/.dotfiles#mise-compile       # one-shot mise install
 { pkgs }:
@@ -12,7 +11,6 @@ let
     extraOutputsToInstall = [ "dev" ];
 
     targetPkgs = pkgs: with pkgs; [
-      # Core toolchain
       gcc
       gnumake
       autoconf
@@ -21,7 +19,6 @@ let
       patch
       perl
 
-      # Shared libraries (with .dev for headers)
       zlib
       zlib.dev
       openssl
@@ -47,7 +44,6 @@ let
       libGLU
       unixodbc
 
-      # General utilities
       git
       wget
       cacert

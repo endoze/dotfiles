@@ -1,4 +1,3 @@
-# archimedes - home-manager configuration
 { config, pkgs, lib, userConfig, ... }:
 
 {

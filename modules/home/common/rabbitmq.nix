@@ -121,7 +121,6 @@ in
         mkdir -p ${rabbitmqDataDir}/mnesia
         mkdir -p ${rabbitmqDataDir}/pids
       fi
-      # Ensure the plugins-expand directory exists
       mkdir -p ${rabbitmqDataDir}/mnesia/${rabbitmqNodename}-plugins-expand
     '';
   };

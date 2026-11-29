@@ -1,5 +1,3 @@
-# m3-omarchy - home-manager configuration (standalone, on Arch/Omarchy)
-#
 # CLI only: GUI apps and the desktop come from pacman, because Nix's Mesa
 # cannot drive the M3 GPU and anything graphical from Nix would render on the CPU.
 { config, pkgs, lib, userConfig, ... }:
