@@ -33,6 +33,10 @@
     })
   ];
 
+  # Chromium renders at 1x and Hyprland stretches it by the monitor's 1.33;
+  # 1.32 x 1.33 lands on Firefox's 1.75.
+  programs.chromium.commandLineArgs = [ "--force-device-scale-factor=1.32" ];
+
   systemd.user.services.tailscale-systray = {
     Unit = {
       Description = "Tailscale tray icon";
