@@ -22,7 +22,7 @@ end
 -- numbering differs and a wrong AQ_DRM_DEVICES stops Hyprland from starting.
 if hostname() == "deadmau5" then
   hl.env("NVD_BACKEND", "direct")
-  hl.env("AQ_DRM_DEVICES", "/dev/dri/card1")
+  hl.env("AQ_DRM_DEVICES", "/dev/dri/nvidia-dgpu")
 end
 
 hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")

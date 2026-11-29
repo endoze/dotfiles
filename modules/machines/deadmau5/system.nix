@@ -90,9 +90,12 @@
 
   # Allow input group to create virtual input devices (for Sunshine gamepad/keyboard/mouse)
   # Set NVMe I/O scheduler to none (NVMe has internal scheduling, software scheduler adds CPU overhead)
+  # Name the NVIDIA card /dev/dri/nvidia-dgpu for Hyprland's AQ_DRM_DEVICES:
+  # cardN numbers follow driver probe order and swap between boots.
   services.udev.extraRules = ''
     KERNEL=="uinput", GROUP="input", MODE="0660"
     ACTION=="add|change", KERNEL=="nvme[0-9]*", ATTR{queue/scheduler}="none"
+    SUBSYSTEM=="drm", KERNEL=="card[0-9]*", DRIVERS=="nvidia", SYMLINK+="dri/nvidia-dgpu"
   '';
 
   # Ensure Sunshine starts after graphical session and the eww systray watcher
