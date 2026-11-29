@@ -14,9 +14,8 @@
     xwayland = {
       enable = true;
     };
-    # set the flake package
     package = inputs.hyprland.packages.${pkgs.stdenv.hostPlatform.system}.hyprland;
-    # make sure to also set the portal package, so that they are in sync
+    # Must come from the same flake as the Hyprland package.
     portalPackage = inputs.hyprland.packages.${pkgs.stdenv.hostPlatform.system}.xdg-desktop-portal-hyprland;
   };
 
@@ -39,9 +38,6 @@
           clock = { poll = "date '+%H:%M'"; interval = 30; };
           date = { poll = "date '+%A, %B %-d'"; interval = 60; };
         };
-        # Minimal: date + big clock near the top, user line + password pill in
-        # the lower half, no card and no submit button. Enter submits; the arrow
-        # inside the field is an overlay button that shows while the field has focus.
         layout = {
           widget = "box";
           orientation = "vertical";

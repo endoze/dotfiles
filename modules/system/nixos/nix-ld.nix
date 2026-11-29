@@ -1,4 +1,3 @@
-# nix-ld - Dynamic library shim for running unpatched binaries
 { config, pkgs, lib, ... }:
 
 {

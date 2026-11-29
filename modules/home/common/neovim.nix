@@ -5,14 +5,12 @@
   home.packages = with pkgs; [
     neovim
 
-    # Language servers
     sqls
     dockerfile-language-server
     elixir-ls
     gopls
     helm-ls
     hyprls
-    lua-language-server
     lua-language-server
     marksman
     nil
@@ -28,21 +26,18 @@
     wgsl-analyzer
     yaml-language-server
 
-    # Formatters
     black
     ktlint
-    nixpkgs-fmt
     nixpkgs-fmt
     prettierd
     shfmt
     stylua
 
-    # Image rendering (snacks.nvim)
+    # snacks.nvim image rendering
     ghostscript
     tectonic
     mermaid-cli
 
-    # Tools
     fd
     fzf
     mkcert

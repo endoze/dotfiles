@@ -10,10 +10,8 @@
 
     consoleLogLevel = 0;
 
-    # Wait for kernel modules (specifically nvidia-drm) before showing the
-    # splash. Without this ordering, plymouth-start races systemd-modules-load
-    # and opens simpledrm; nvidia-drm then takes the display ~2s later and
-    # plymouth's surface goes to a stale framebuffer, falling back to text.
+    # Otherwise plymouth opens simpledrm before nvidia-drm loads, then loses
+    # the display to it and falls back to text.
     initrd.systemd.services.plymouth-start = {
       after = [ "systemd-modules-load.service" ];
       wants = [ "systemd-modules-load.service" ];

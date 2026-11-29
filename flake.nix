@@ -4,9 +4,8 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
 
-    # Apple Silicon hardware stack (Aurora kernel, Mesa, firmware, boot) for
-    # m3-nix. Does not follow nixpkgs: its signed cache covers the kernel and
-    # Mesa only for its own pinned nixpkgs, so m3-nix builds on that pin.
+    # Does not follow nixpkgs: its signed cache covers the kernel and Mesa
+    # only for its own pinned nixpkgs, so m3-nix builds on that pin.
     aurora = {
       url = "github:aurora-silicon/nixos-aurora/channel-testing";
     };
@@ -28,9 +27,7 @@
       url = "github:abenz1267/elephant";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # Source-only (flake = false): we graft this branch onto the nixpkgs eww
-    # derivation via an overlay in lib/default.nix. PR #1441 -- survives the
-    # StatusNotifierWatcher ownership handoff at startup (fixes empty tray).
+    # Fixes the empty tray until eww PR #1441 lands; overlaid in lib/default.nix.
     eww = {
       url = "github:endoze/eww/fix/status-notification-watcher";
       flake = false;
@@ -40,17 +37,14 @@
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.rust-overlay.follows = "rust-overlay";
     };
-    # Our fork of Aleksanaa/ghostcon, a kmscon fork on libghostty-vt (deadmau5
-    # console). Does not follow nixpkgs: it builds against the pre-1.0
-    # libghostty-vt in its own pin, and a nixpkgs bump to libghostty-vt 1.0
-    # would likely break the build.
+    # Does not follow nixpkgs: it builds against the pre-1.0 libghostty-vt in
+    # its own pin, and libghostty-vt 1.0 would likely break the build.
     ghostcon = {
       url = "github:endoze/ghostcon";
     };
     hyprland = {
+      # Does not follow nixpkgs: Hyprland is built and cached against its own pin.
       url = "github:hyprwm/Hyprland";
-      # Don't follow nixpkgs - let Hyprland use its own pinned version
-      # inputs.nixpkgs.follows = "nixpkgs";
     };
     mac-app-util = {
       url = "github:hraban/mac-app-util";
@@ -72,8 +66,8 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nix-cachyos-kernel = {
+      # Does not follow nixpkgs: the kernel builds against its own pin.
       url = "github:xddxdd/nix-cachyos-kernel/release";
-      # Do not override nixpkgs input to avoid version mismatches
     };
     nur = {
       url = "github:nix-community/NUR";
@@ -96,10 +90,8 @@
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.elephant.follows = "elephant";
     };
-    # GPU-accelerated Waydroid on NVIDIA (deadmau5 only). Deliberately does not
-    # follow nixpkgs: virglrenderer-nvidia and the guest Vulkan/gralloc stack
-    # are built from source against the nixpkgs this flake pins and tests
-    # against, same reasoning as hyprland / nix-cachyos-kernel above.
+    # Does not follow nixpkgs: virglrenderer-nvidia and the guest Vulkan stack
+    # build from source against the nixpkgs this flake pins and tests.
     waydroid-nvidia-nix = {
       url = "github:yigexuanmu/waydroid-nvidia-nix";
     };
@@ -119,16 +111,13 @@
       dotfilesLib = import ./lib { inherit inputs self userInfo; };
       inherit (dotfilesLib) mkHome mkDarwinSystem mkNixosSystem mkUserConfig mkSystemConfig nixpkgsFor checkMachines;
 
-      # Machine registry. Every entry gets a home-manager config; `os` picks
-      # the system-level builder. Validated against `machineModule` in
-      # lib/default.nix - typos and bad value types fail eval clearly.
       machines = checkMachines {
         macbook = { system = "aarch64-darwin"; os = "darwin"; };
         workmac = { system = "aarch64-darwin"; os = "darwin"; };
         archimedes = { system = "x86_64-linux"; os = "nixos"; };
         dosvec = { system = "x86_64-linux"; os = "nixos"; };
-        # MacBook Pro M3 Max on Omarchy/Arch: the Aurora kernel and Mesa stay on
-        # pacman (Nix's Mesa has no M3 GPU support), so home-manager only.
+        # Home-manager only: Nix's Mesa has no M3 GPU support, so the kernel
+        # and Mesa stay on pacman.
         m3-omarchy = { system = "aarch64-linux"; os = "home"; };
         m3-nix = {
           system = "aarch64-linux";
@@ -161,9 +150,8 @@
 
       machinesWithOs = os: lib.filterAttrs (_: m: m.os == os) machines;
 
-      # Docker is a container image, not a host. It needs a custom userConfig
-      # (no GPG), a different system name, and a minimal home-manager build,
-      # so it lives outside the machine registry rather than special-casing it.
+      # Outside the registry: a container image, not a host, with no GPG key
+      # and a minimal home-manager build.
       dockerUserConfig = (mkUserConfig { system = "x86_64-linux"; }) // { gpgKey = ""; };
       dockerHome = mkHome {
         name = "docker";

@@ -1,10 +1,7 @@
 { pkgs, ... }:
 
-# nixpkgs removed `tokyonight-gtk-theme` on 2026-07-22 along with 64 other
-# themes, because they all propagated `gtk-engine-murrine` (unmaintained, GTK 2).
-# Murrine is only referenced by the theme's gtk-2.0 subtree; gtk-3.0 and gtk-4.0
-# are plain sassc-compiled CSS. So we build it here without murrine, which is
-# what nixpkgs itself is doing upstream one theme at a time (see PR #544668).
+# Built here because nixpkgs dropped it over gtk-engine-murrine, which only
+# its gtk-2.0 subtree uses (see nixpkgs PR #544668).
 let
   repoUrl = "https://github.com/Fausto-Korpsvart/Tokyonight-GTK-Theme";
   revision = "4dc45d60bf35f50ebd9ee41f16ab63783f80dd64";
@@ -24,11 +21,8 @@ in
 
         nativeBuildInputs = [ prev.sassc ];
 
-        # This revision draws the GTK4 switch as a 24px-wide rounded box with a
-        # dark knob and a heavy focus glow, which reads badly in the notification
-        # center. Restore the pill: full radius, light knob, subtle focus ring.
-        # Patched in SCSS rather than the built CSS so sassc regenerates every
-        # variant with that variant's own palette.
+        # Restores the pill-shaped GTK4 switch this revision lost. Patched in
+        # SCSS so every variant is built with its own palette.
         postPatch = ''
           ${prev.gawk}/bin/awk '
             /^switch \{/ { skip = 1; while ((getline line < "${./tokyonight-switch.scss}") > 0) print line; next }

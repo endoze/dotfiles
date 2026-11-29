@@ -1,9 +1,5 @@
 { pkgs, ... }:
 
-# Qt apps match the glass desktop: Kvantum's WhiteSurDark for widgets, qtct for
-# fonts (Inter) and icons. QML-only apps (chiaki-ng, quickshell) draw their own
-# UI and are unaffected beyond the default font.
-#
 # QT_QPA_PLATFORMTHEME and QT_PLUGIN_PATH are also set in
 # config/hypr/configs/env.lua: home.sessionVariables does not reach apps
 # launched from Hyprland.
@@ -19,8 +15,6 @@ in
     enable = true;
     platformTheme.name = "qtct";
 
-    # Style is chosen in the qtct configs below rather than QT_STYLE_OVERRIDE,
-    # so only the plugins need installing.
     style.package = [
       pkgs.kdePackages.qtstyleplugin-kvantum
       pkgs.libsForQt5.qtstyleplugin-kvantum

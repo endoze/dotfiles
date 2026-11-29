@@ -1,10 +1,8 @@
 { config, pkgs, lib, userConfig, ... }:
 
 {
-  # Disable nix management to avoid conflicts with base image's nix installation
-  # The base nixos/nix image already has nix configured properly
+  # The nixos/nix base image manages Nix.
   nix.enable = false;
-
 
   imports = [
     ../../home/meta/cli.nix

@@ -1,5 +1,3 @@
-# Builders and helpers used by flake.nix.
-# Imported as: import ./lib { inherit inputs self userInfo; }
 { inputs, self, userInfo }:
 
 let
@@ -13,11 +11,8 @@ let
     config.allowUnfree = true;
     overlays = [
       inputs.nur.overlays.default
-      # eww PR #1441: build endoze's StatusNotifierWatcher-handoff fix until it
-      # lands upstream. The PR touches only .rs files (no Cargo.lock/toml), so
-      # the vendored cargoDeps/cargoHash from nixpkgs stay valid -- swap src
-      # alone and reuse everything else. The new integration tests are #[ignore]'d
-      # so the doCheck=1 checkPhase still passes without a session bus.
+      # eww PR #1441 changes no Cargo files, so swapping src alone keeps
+      # nixpkgs' cargoHash valid. Re-check if the branch touches Cargo.lock.
       (final: prev: {
         eww = prev.eww.overrideAttrs (_: {
           src = inputs.eww;
@@ -44,7 +39,6 @@ let
     sourceRoot = self;
   };
 
-  # minimal=true skips OS / sops / shirase modules (used by docker)
   mkHome = { name, system, userConfig ? mkUserConfig { inherit system; }, systemName ? name, extraModules ? [ ], minimal ? false }:
     let
       osModules =
@@ -100,10 +94,6 @@ let
       };
     };
 
-  # Schema for a single entry in the `machines` registry. Every machine gets
-  # a home-manager configuration; `os` picks which system-level builder
-  # also runs for it. Machines that aren't real hosts (e.g. the docker
-  # container image) live outside this registry.
   machineModule = {
     options = {
       system = lib.mkOption {
@@ -135,9 +125,6 @@ let
     };
   };
 
-  # Validate the raw machine registry: the module system catches typos and
-  # bad value types; the explicit check below enforces that `os` agrees
-  # with the chosen `system`.
   checkMachines = raw:
     let
       evaluated = (lib.evalModules {

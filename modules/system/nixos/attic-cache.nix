@@ -17,11 +17,8 @@ in
   environment.systemPackages = [ pkgs.attic-client ];
 
   sops.templates."nix-netrc" = {
-    # User-readable so user-context nix commands (nix path-info --store
-    # https://..., nix copy --from, etc.) can authenticate. nix-daemon runs
-    # as root and can still read it regardless of owner. The attic admin key
-    # is already exposed to the user via ~/.config/attic/config.toml below,
-    # so this is no widening of trust.
+    # User-owned for user-context nix commands. No added exposure: the user
+    # already holds this key in ~/.config/attic/config.toml.
     owner = userConfig.username;
     mode = "0400";
     content = ''

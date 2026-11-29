@@ -15,10 +15,9 @@
 
   security.rtkit.enable = true;
 
-  # Override rtkit-daemon service to add custom args
   systemd.services.rtkit-daemon = {
     serviceConfig.ExecStart = lib.mkForce [
-      "" # Reset the command from upstream
+      "" # Clears upstream's ExecStart; systemd appends otherwise.
       "${pkgs.rtkit}/libexec/rtkit-daemon --our-realtime-priority=50 --max-realtime-priority=49"
     ];
   };
@@ -48,8 +47,8 @@
           args = {
             "nice.level" = -12;
             "rt.prio" = 45;
-            # Increase from 200ms to 2s — prevents RLIMIT_RTTIME kills during
-            # plugin init (rnnoise LADSPA) or transient load spikes
+            # The 200ms default gets PipeWire killed by RLIMIT_RTTIME during
+            # rnnoise init and load spikes.
             "rt.time.soft" = 2000000;
             "rt.time.hard" = 2000000;
           };
@@ -115,12 +114,8 @@
       ];
     };
 
-    # Fan-in mirror of 09-main-virtual-sink: every physical mic becomes a leg of
-    # one combine source, which then feeds the single voice chain in 11-. Mics
-    # are matched by explicit node.name so that non-mic capture devices (Elgato
-    # capture card, motherboard line-in) never get summed into the voice bus.
-    # A leg whose device is absent simply never matches, so unplugging a mic
-    # removes it from the mix instead of breaking the graph.
+    # Mics are matched by explicit node.name so non-mic capture devices (Elgato
+    # capture card, line-in) never get summed into the voice bus.
     extraConfig.pipewire."10-mic-combine" = {
       "context.modules" = [
         {
@@ -136,7 +131,6 @@
             "stream.props" = { };
             "stream.rules" = [
               {
-                # Any one of these property sets matching creates a leg.
                 matches = [
                   {
                     "media.class" = "Audio/Source";
@@ -149,7 +143,6 @@
                 ];
                 actions = {
                   create-stream = {
-                    # Voice bus is mono; stereo mics get downmixed on their leg.
                     "combine.audio.position" = [ "MONO" ];
                     "audio.position" = [ "MONO" ];
                   };
@@ -168,11 +161,6 @@
           "args" = {
             "node.description" = "Main Virtual Source";
             "media.name" = "main-virtual-source";
-            # Mono broadcast voice chain. Signal flows:
-            #   rnnoise -> hp -> warmth_shelf -> mud_cut -> presence -> air
-            #     -> deess -> comp -> tube -> limit -> (playback)
-            # Tuned for a "Polished (moderate)" radio voice. The main knobs to
-            # tweak by ear are the EQ gains, comp strength/gain, and de-ess threshold.
             "filter.graph" = {
               "nodes" = [
                 {
@@ -181,8 +169,7 @@
                   "plugin" = "librnnoise_ladspa";
                   "label" = "noise_suppressor_mono";
                   "control" = {
-                    # 90% caused onset clipping (first syllable cut off);
-                    # 75% gives aggressive noise rejection with better speech onset
+                    # 90% cuts off the first syllable.
                     "VAD Threshold (%)" = 75.0;
                   };
                 }
@@ -235,7 +222,6 @@
                   };
                 }
                 {
-                  # Even out levels, bring the voice forward (~3:1 feel + makeup)
                   "type" = "ladspa";
                   "name" = "comp";
                   "plugin" = "caps";
@@ -251,7 +237,6 @@
                   };
                 }
                 {
-                  # Subtle harmonic warmth/coloration
                   "type" = "ladspa";
                   "name" = "tube";
                   "plugin" = "tap_tubewarmth";
@@ -262,7 +247,6 @@
                   };
                 }
                 {
-                  # Brickwall peak control
                   "type" = "ladspa";
                   "name" = "limit";
                   "plugin" = "tap_limiter";
@@ -289,13 +273,9 @@
             "capture.props" = {
               "node.name" = "capture.main-virtual-source";
               "node.passive" = true;
-              # Pull from the combine source, not a single physical mic, so all
-              # mics share this one chain. target.object is the current key;
-              # node.target is deprecated.
               "target.object" = "mic-combine";
-              # Without this, a target that fails to resolve makes the session
-              # manager fall back to whatever it considers the default source
-              # (previously the Elgato capture card). Fail silent, not wrong.
+              # Fail silent: an unresolved target would otherwise fall back to
+              # the default source, which can be the Elgato capture card.
               "node.dont-fallback" = true;
             };
             "playback.props" = {

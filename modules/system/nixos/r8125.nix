@@ -1,6 +1,4 @@
-# Realtek R8125 2.5GbE network driver
-# Required for dosvec's NIC (enp5s0) — NixOS has no DKMS, so we build from source.
-# Source: https://github.com/awesometic/realtek-r8125-dkms
+# Out-of-tree driver for dosvec's 2.5GbE NIC; NixOS has no DKMS.
 { config, lib, pkgs, ... }:
 
 let
@@ -19,9 +17,8 @@ let
 
         nativeBuildInputs = kernel.moduleBuildDependencies;
 
-        # kernelModuleMakeFlags carries nixpkgs' module signing override, and
-        # installing through kbuild's modules_install signs the module and
-        # writes the r8125.ko.cer certificate that module aggregation expects.
+        # Module aggregation expects the signed module and r8125.ko.cer that
+        # kbuild's modules_install writes with nixpkgs' signing flags.
         makeFlags = kernelModuleMakeFlags ++ [
           "-C"
           "${kernel.dev}/lib/modules/${kernel.modDirVersion}/build"
@@ -47,5 +44,5 @@ in
 {
   boot.extraModulePackages = [ r8125 ];
   boot.kernelModules = [ "r8125" ];
-  boot.blacklistedKernelModules = [ "r8169" ]; # Prevent r8169 from claiming the device
+  boot.blacklistedKernelModules = [ "r8169" ]; # It claims the NIC first otherwise.
 }

@@ -1,5 +1,3 @@
-# k3s (lightweight Kubernetes) module for NixOS
-# Provides k3s server configuration with management tools
 { config, pkgs, lib, ... }:
 
 {
@@ -8,15 +6,11 @@
     role = "server";
 
     extraFlags = toString [
-      # Disable built-in traefik - we'll deploy our own
       "--disable=traefik"
-      # Disable servicelb - use NodePort/HostPort instead
       "--disable=servicelb"
-      # Store k3s data on ZFS for persistence and snapshots
       "--data-dir=/mnt/hermes/docker/k3s"
-      # Write kubeconfig with proper permissions
       "--write-kubeconfig-mode=0644"
-      # Extend NodePort range for soju (6697) and enshrouded (15636/15637)
+      # Room for soju (6697) and enshrouded (15636/15637) NodePorts.
       "--service-node-port-range=53-32767"
     ];
 
@@ -32,22 +26,17 @@
 
   };
 
-  # k3s should start after ZFS pools are imported and CDI specs are generated
   systemd.services.k3s = {
     after = [ "zfs.target" "network-online.target" "nvidia-container-toolkit-cdi-generator.service" ];
     wants = [ "zfs.target" "network-online.target" "nvidia-container-toolkit-cdi-generator.service" ];
-    # kine v0.16.5 (k3s v1.36.5) exits k3s when a compaction runs past its
-    # 5s timeout: the DELETE ignores the deadline, then the commit fails
-    # fatally. Under heavy pool I/O compactions take 5s-1m, so k3s crashed
-    # 10 times on 2026-11-27/28. kine v0.16.6/v0.17.3 cancel the DELETE
-    # with the deadline instead (k3s-io/kine#806); drop this once k3s
-    # ships one of those.
+    # kine v0.16.5 crashes k3s when a compaction passes its 5s timeout, and
+    # compactions take up to a minute under pool I/O. Drop once k3s ships
+    # kine v0.16.6/v0.17.3 (k3s-io/kine#806).
     environment.KINE_COMPACT_TIMEOUT = "5m";
   };
 
-  # Drain k3s node before shutdown/reboot to prevent phantom pods
-  # Without this, pods using hostPath volumes and GPU resources leave stale
-  # entries in etcd that cause duplicate pod attempts on next boot.
+  # Without a drain, hostPath and GPU pods leave stale etcd entries that cause
+  # duplicate pods on next boot.
   systemd.services.k3s-node-drain = {
     description = "Drain k3s node before shutdown";
     after = [ "k3s.service" ];
@@ -74,29 +63,25 @@
     };
   };
 
-  # Trust k3s network interfaces for firewall
   networking.firewall = {
     trustedInterfaces = [
-      "cni0" # Container network interface
-      "flannel.1" # Flannel overlay network
+      "cni0"
+      "flannel.1"
     ];
 
-    # k3s API server port
     allowedTCPPorts = [ 6443 ];
   };
 
-  # Kubernetes management tools
   environment.systemPackages = with pkgs; [
-    kubectl # Kubernetes CLI
-    kubernetes-helm # Helm package manager
-    kustomize # Standalone kustomize (needed for exec plugins)
-    kustomize-sops # KSOPS - SOPS integration for kustomize
-    k9s # Terminal UI for Kubernetes
-    stern # Multi-pod log tailing
-    kubectx # Switch between clusters/namespaces
+    kubectl
+    kubernetes-helm
+    kustomize # kubectl's built-in kustomize can't run exec plugins (KSOPS).
+    kustomize-sops
+    k9s
+    stern
+    kubectx
   ];
 
-  # Set KUBECONFIG environment variable system-wide
   environment.variables = {
     KUBECONFIG = "/etc/rancher/k3s/k3s.yaml";
   };

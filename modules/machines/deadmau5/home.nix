@@ -18,13 +18,8 @@
     vmtouch
     rmpc
     slack
-    # PlayStation Remote Play. chiaki-ng is the maintained fork; pkgs.chiaki is
-    # the dormant original and lacks PSN remote connection. Needs the UDP
-    # 9303-9319 firewall rule in system.nix to discover consoles on the LAN.
+    # Not pkgs.chiaki: that original is dormant and lacks PSN remote connection.
     chiaki-ng
-    # RDP clients for reaching Windows machines (e.g. over Tailscale). remmina
-    # is the GUI with saved connections; freerdp provides sdl-freerdp for
-    # one-off CLI connections.
     remmina
     freerdp
     (retroarch.withCores (cores: with cores; [
@@ -38,7 +33,25 @@
     })
   ];
 
-  # Preload application libraries into memory for faster startup
+  systemd.user.services.tailscale-systray = {
+    Unit = {
+      Description = "Tailscale tray icon";
+      PartOf = [ "graphical-session.target" ];
+      After = [ "graphical-session.target" "eww.service" ];
+      # Wants, not Requires: an eww restart must not cascade-stop the applet.
+      Wants = [ "eww.service" ];
+      ConditionEnvironment = "WAYLAND_DISPLAY";
+    };
+    Service = {
+      Type = "simple";
+      ExecStart = "${pkgs.tailscale}/bin/tailscale systray";
+      Restart = "on-failure";
+    };
+    Install = {
+      WantedBy = [ "graphical-session.target" ];
+    };
+  };
+
   systemd.user.services.firefox-preload = {
     Unit = {
       Description = "Preload Firefox into memory";
@@ -84,15 +97,10 @@
     };
   };
 
-  # Contain the steamwebhelper (Steam CEF) memory leak.
-  # Known unfixed Valve bug (steam-for-linux #10180 / #5513 / #12323): with GPU-accelerated
-  # web views enabled, steamwebhelper balloons to tens of GB and OOMs the whole session -
-  # and since Steam is launched from the Hyprland keybind it shares the compositor's cgroup,
-  # so the leak takes Hyprland down with it. This service's OWN cgroup is memory-capped; the
-  # watcher continuously moves every steamwebhelper process into it, so a runaway is
-  # OOM-killed *inside the cage* (Steam simply respawns it) instead of exhausting system RAM.
-  # Games and the Steam client are never moved in, so they are never capped.
-  # Normal GPU web-view use is ~1-3G; bump MemoryMax if legit use ever gets killed.
+  # steamwebhelper leaks to tens of GB (steam-for-linux #10180, #5513, #12323)
+  # and, sharing Hyprland's cgroup, takes the session down with it. The watcher
+  # moves it into this unit's capped cgroup so the OOM kill stays inside.
+  # Normal use is 1-3G.
   systemd.user.services.steamwebhelper-cage = {
     Unit = {
       Description = "Cage the steamwebhelper CEF memory leak in a capped cgroup";
@@ -100,7 +108,6 @@
     };
     Service = {
       Type = "simple";
-      # This unit's own cgroup is the cage:
       MemoryAccounting = true;
       MemoryMax = "8G";
       MemorySwapMax = "0";
@@ -111,7 +118,6 @@
         name = "steamwebhelper-cage";
         runtimeInputs = [ pkgs.coreutils ];
         text = ''
-          # Our own cgroup (this service) carries MemoryMax=8G / MemorySwapMax=0.
           line=$(cat /proc/self/cgroup)
           cage="/sys/fs/cgroup''${line#0::}"
           while :; do
@@ -137,9 +143,7 @@
     };
   };
 
-  # Ollama LLM server - manually start/stop with:
-  #   systemctl --user start ollama
-  #   systemctl --user stop ollama
+  # No Install section: started by hand with systemctl --user start ollama.
   systemd.user.services.ollama = {
     Unit = {
       Description = "Ollama LLM server";
@@ -148,15 +152,14 @@
       Type = "simple";
       Environment = [
         "OLLAMA_HOST=0.0.0.0"
-        "OLLAMA_FLASH_ATTENTION=1" # Faster inference, less VRAM usage
-        "OLLAMA_KV_CACHE_TYPE=q8_0" # Quantized KV cache (~50% VRAM savings, negligible quality loss)
-        "OLLAMA_KEEP_ALIVE=10m" # Unload model from VRAM after 10 min idle
+        "OLLAMA_FLASH_ATTENTION=1"
+        "OLLAMA_KV_CACHE_TYPE=q8_0"
+        "OLLAMA_KEEP_ALIVE=10m"
       ];
       ExecStart = "${pkgs.ollama-cuda}/bin/ollama serve";
       Restart = "on-failure";
       RestartSec = "5";
     };
-    # No Install.WantedBy = disabled on boot
   };
 
   services.mpd = {

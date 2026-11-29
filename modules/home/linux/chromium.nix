@@ -9,7 +9,7 @@
 
     extensions = [
       {
-        # chromium-web-store - enables installing extensions from Chrome Web Store
+        # chromium-web-store
         id = "ocaahdebbfolfmndjeplogmgcagdmblk";
         updateUrl = "https://raw.githubusercontent.com/NeverDecaf/chromium-web-store/master/updates.xml";
       }
@@ -17,7 +17,6 @@
 
     commandLineArgs = [
       "--extension-mime-request-handling=always-prompt-for-install"
-      # Hide the profile (avatar) button at the right of the toolbar
       "--show-avatar-button=never"
     ];
   };

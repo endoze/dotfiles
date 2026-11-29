@@ -1,4 +1,3 @@
-# m3-nix - home-manager configuration
 { config, pkgs, lib, inputs, userConfig, ... }:
 
 {

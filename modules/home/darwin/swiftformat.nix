@@ -1,7 +1,6 @@
 { ... }:
 
-# nixpkgs builds swiftformat from source and lags upstream releases. Use the
-# prebuilt macOS binary from the GitHub release instead, so nothing compiles.
+# Prebuilt release binary: nixpkgs builds from source and lags upstream.
 let
   version = "0.64.1";
 in
