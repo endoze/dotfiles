@@ -23,6 +23,8 @@ vim.opt.rtp:prepend(lazypath)
 local lazy_config = {
   defaults = { lazy = true },
 
+  rocks = { enabled = false },
+
   ui = {
     icons = {
       ft = "",

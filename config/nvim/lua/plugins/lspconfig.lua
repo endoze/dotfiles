@@ -2,8 +2,6 @@ return {
   "neovim/nvim-lspconfig",
   event = "User FilePost",
   config = function()
-    require("lspconfig")
-
     local helpers = require("lsp.helpers")
 
     dofile(vim.g.base46_cache .. "lsp")

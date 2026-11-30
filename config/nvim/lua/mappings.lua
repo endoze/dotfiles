@@ -27,6 +27,14 @@ local keymap_table = {
       },
     },
   },
+  comment = {
+    n = {
+      ["<leader>c "] = { "gcc", "Toggle comment", { remap = true } },
+    },
+    v = {
+      ["<leader>c "] = { "gc", "Toggle comment", { remap = true } },
+    },
+  },
   tabufline = {
     n = {
       ["<leader>b"] = {

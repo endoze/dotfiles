@@ -75,15 +75,6 @@ function M.create_on_attach(opts)
       return { buffer = bufnr, desc = "LSP " .. desc }
     end
 
-    if client.server_capabilities["documentSymbolProvider"] then
-      if
-        vim.b[bufnr].navic_client_id == nil
-        and vim.b[bufnr].navic_client_name == nil
-      then
-        require("nvim-navic").attach(client, bufnr)
-      end
-    end
-
     map("n", "gD", vim.lsp.buf.declaration, keymap_opts("Go to declaration"))
     map("n", "gd", vim.lsp.buf.definition, keymap_opts("Go to definition"))
     map("n", "gi", vim.lsp.buf.implementation, keymap_opts("Go to implementation"))

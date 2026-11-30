@@ -1,13 +1,11 @@
 return {
-  { "Bilal2453/luvit-meta", lazy = true },
   {
     "MeanderingProgrammer/render-markdown.nvim",
     opts = {
-      file_types = { "markdown", "Avante" },
+      file_types = { "markdown" },
     },
-    ft = { "markdown", "Avante" },
+    ft = { "markdown" },
   },
-  "stevearc/dressing.nvim",
   {
     "kylechui/nvim-surround",
     version = "*",
