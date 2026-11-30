@@ -49,14 +49,6 @@ o.foldlevel = 99
 o.foldlevelstart = 99
 o.foldenable = true
 
--- add binaries installed by mason.nvim to path
-local is_windows = vim.fn.has("win32") ~= 0
-local sep = is_windows and "\\" or "/"
-local delim = is_windows and ";" or ":"
-vim.env.PATH = table.concat({ vim.fn.stdpath("data"), "mason", "bin" }, sep)
-  .. delim
-  .. vim.env.PATH
-
 vim.filetype.add({
   extension = {
     ["env"] = "dotenv",
@@ -64,6 +56,7 @@ vim.filetype.add({
     ["http"] = "http",
     ["gotmpl"] = "gotmpl",
     ["ejson"] = "json",
+    ["mdx"] = "markdown.mdx",
   },
   filename = {
     ["Brewfile"] = "ruby",
@@ -79,5 +72,27 @@ vim.filetype.add({
     [".*/templates/.*%.ya?ml"] = "helm",
     ["helmfile.*%.ya?ml"] = "helm",
     [".*/helm/.*%.ya?ml"] = "helm",
+    ["compose%.ya?ml"] = "yaml.docker-compose",
+    ["compose%.[%w.-]+%.ya?ml"] = "yaml.docker-compose",
+    ["docker%-compose%.ya?ml"] = "yaml.docker-compose",
+    ["docker%-compose[%w.-]+%.ya?ml"] = "yaml.docker-compose",
+    -- Higher priority than the helm template patterns above, which also
+    -- match values files inside helm/ and templates/ directories.
+    [".*/values[%w._-]*%.ya?ml"] = {
+      function(path)
+        local chart = vim.fs.joinpath(vim.fs.dirname(path), "Chart.yaml")
+
+        if vim.uv.fs_stat(chart) then
+          return "yaml.helm-values"
+        end
+      end,
+      { priority = 10 },
+    },
   },
 })
+
+vim.treesitter.language.register(
+  "yaml",
+  { "yaml.docker-compose", "yaml.helm-values" }
+)
+vim.treesitter.language.register("markdown", "markdown.mdx")

@@ -1,12 +1,13 @@
 { config, pkgs, lib, userConfig, ... }:
 
 {
+  imports = [ ./kotlin-lsp.nix ];
 
   home.packages = with pkgs; [
     neovim
 
     sqls
-    dockerfile-language-server
+    docker-language-server
     elixir-ls
     gopls
     helm-ls
@@ -15,19 +16,22 @@
     marksman
     nil
     bash-language-server
-    typescript-language-server
     typescript
+    phpantom-lsp
     roslyn-ls
-    pyright
-    taplo
+    ruff
     templ
     terraform-ls
+    tombi
+    ty
     vscode-langservers-extracted
     wgsl-analyzer
     yaml-language-server
 
-    black
+    vscode-extensions.vadimcn.vscode-lldb.adapter
+
     ktlint
+    mago
     nixpkgs-fmt
     prettierd
     shfmt
@@ -43,6 +47,8 @@
     mkcert
     ripgrep
     tree-sitter
+
+    kotlin-lsp
   ];
 
   xdg.configFile = {

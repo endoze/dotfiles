@@ -1,31 +1,48 @@
 local M = {}
 
+-- The Nix Roslyn wrapper sets DOTNET_ROOT by resolving `dotnet` on PATH
+-- through symlinks. A mise shim resolves to the mise binary, leaving
+-- Roslyn's project loader with no SDK, so put the project's real SDK
+-- directory first on PATH.
+local function sdk_env(root_dir)
+  local ok, result = pcall(function()
+    return vim
+      .system({ "mise", "which", "dotnet" }, { cwd = root_dir, text = true })
+      :wait()
+  end)
+
+  if not ok or result.code ~= 0 then
+    return nil
+  end
+
+  local sdk_dir = vim.fs.dirname(vim.trim(result.stdout))
+
+  return { PATH = sdk_dir .. ":" .. vim.env.PATH }
+end
+
 function M.setup()
   local helpers = require("lsp.helpers")
   local base_capabilities = helpers.capabilities
 
-  local roslyn_dll_handle = io.popen(
-    "readlink ~/.nix-profile/bin/Microsoft.CodeAnalysis.LanguageServer 2>/dev/null | xargs dirname 2>/dev/null"
-  )
-  local roslyn_bin_dir = roslyn_dll_handle:read("*a"):gsub("%s+$", "")
-  roslyn_dll_handle:close()
-
-  local roslyn_dll = roslyn_bin_dir
-    .. "/../lib/roslyn-ls/Microsoft.CodeAnalysis.LanguageServer.dll"
-
   local lspconfig_roslyn = vim.lsp.config.roslyn_ls
+
+  local roslyn_cmd = {
+    "Microsoft.CodeAnalysis.LanguageServer",
+    "--logLevel",
+    "Information",
+    "--extensionLogDirectory",
+    vim.fn.stdpath("cache") .. "/roslyn_ls",
+    "--stdio",
+  }
 
   helpers.setup_lsp("roslyn_ls", {
     autoformat = true,
-    cmd = {
-      "dotnet",
-      roslyn_dll,
-      "--logLevel",
-      "Information",
-      "--extensionLogDirectory",
-      vim.fn.stdpath("cache") .. "/roslyn_ls",
-      "--stdio",
-    },
+    cmd = function(dispatchers, config)
+      return vim.lsp.rpc.start(roslyn_cmd, dispatchers, {
+        cwd = config.root_dir,
+        env = sdk_env(config.root_dir),
+      })
+    end,
     capabilities = base_capabilities,
     on_init = lspconfig_roslyn.on_init,
     on_attach_extra = function(client, bufnr)
