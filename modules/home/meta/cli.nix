@@ -23,6 +23,7 @@
     ../common/selene.nix
     ../common/shell-ai.nix
     ../common/sqruff.nix
+    ../common/ssh.nix
     ../common/starship.nix
     ../common/tmux.nix
     ../common/weechat.nix

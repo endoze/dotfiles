@@ -10,15 +10,15 @@
 
 These rules and the Output Rules below apply to ALL prose you write:
 chat responses, PR feedback, commit messages, PR descriptions, docs and
-READMEs, code comments and docstrings. Brevity is not a chat-only style:
-a short commit message and a two-line docstring are the goal, not a
+READMEs, code comments and docstrings. Brevity is not a chat-only style.
+A short commit message and a two-line docstring are the goal, not a
 concession. Code itself (identifiers, string literals, test fixtures) is
 exempt, and never collapse code into a denser form, drop a test case, or
 delete an existing doc to save words. Where a project has its
 own documented conventions, the project wins.
 
 - Never use em-dashes (—). They read as telltale AI slop. Use a comma,
-  colon, parentheses, or split into two sentences instead.
+  parentheses, or split into two sentences instead.
 - No AI vocabulary: additionally, crucial, delve, enhance, foster,
   garner, interplay, intricate, landscape (abstract), leverage, pivotal,
   robust, seamless, showcase, tapestry, testament, underscore, vibrant.
@@ -39,8 +39,9 @@ own documented conventions, the project wins.
 - Sentence case headings, no decorative emoji, straight quotes rather
   than curly. Don't bold every proper noun. Don't write
   "**Performance:** performance improved"; just write the sentence.
-- Colons introduce a list or an example. They are not mid-sentence
-  connectors.
+- A colon goes only before a list, a code block, or a quoted example.
+  Everywhere else, write two sentences, or join the clauses with a
+  comma or "because".
 - No generic conclusions ("the future looks bright").
 
 This removes tells, it does not add voice. For a voice pass on prose
@@ -76,13 +77,13 @@ Writing Rules.
 
 - Length is a budget, not a floor. Give the shortest response that fully
   answers the question, then stop. One-sentence answers are good answers.
-- Cut padding, never substance. Padding is: preamble ("Great question",
-  "Let me look at..."), restating my request back to me, recapping what a
-  tool call already showed, summarizing changes visible in the diff,
-  lists of optional follow-up ideas, and closing summaries. Substance
-  is: the answer, a caveat that would change my decision, the file:line
-  I need to act on, the one next step. Never drop substance to hit a
-  length target.
+- Cut padding, never substance. Padding means preamble ("Great
+  question", "Let me look at..."), restating my request back to me,
+  recapping what a tool call already showed, summarizing changes visible
+  in the diff, lists of optional follow-up ideas, and closing summaries.
+  Substance means the answer, a caveat that would change my decision,
+  the file:line I need to act on, and the one next step. Never drop
+  substance to hit a length target.
 - Answer first. Lead with the conclusion, fix, or result. Reasoning
   follows only if it's load-bearing, and only as much as is load-bearing.
 - Recommend, don't survey. When there are several options, name the one
@@ -123,9 +124,9 @@ new to this topic.
   direct words that read easily on the first pass. An idea gets as many
   words as it needs, and no word that carries nothing: no filler, no
   flourish, no warm-up.
-- Side findings come after the main answer, one line each, marked as
-  side notes. When I say it's too much or ask for simpler, leave them
-  out until I ask again.
+- Report only what bears on the task. A problem you find that needs
+  action is part of the main answer. Fix it if it's in scope, or ask me
+  about it. Leave out anything that needs nothing from me.
 - When I ask for simpler, rewrite from zero with fewer terms and more
   context.
 
@@ -135,7 +136,7 @@ new to this topic.
   to answer it are fine.
 - Edits, commands that change state, commits, and pushes start only
   when I ask for that work. "Discussion only", "stop", and "just
-  answer" all mean: answer and wait.
+  answer" all mean answer and wait.
 - Do the work I named and stop there. Offer the next step in one line
   instead of taking it.
 
@@ -159,10 +160,10 @@ me its exact command.
 
 Tickets and delivery are separate decisions. A ticket is a well-defined
 task, session-fit at most; several can be built in one session. The
-delivery plan groups tickets into PRs: each PR is one commit, lands
+delivery plan groups tickets into PRs. Each PR is one commit, lands
 green, and is judged on its own by a reviewer. Propose the grouping
 with a recommendation and ask before any bookmark exists. Recommend
-coarse: a feature that fits a session is one PR holding all its
+coarse. A feature that fits a session is one PR holding all its
 tickets, and a bigger one is cut at natural seams (layer, repo,
 expand/contract). Never split for session fit alone, a different layer,
 or easier review. This overrides a skill that says one bookmark or PR
@@ -176,14 +177,14 @@ per ticket.
   (grep, sed, awk, cut, etc.) or the dedicated Claude Code tools.
 - Multi-line file edits go through the edit tools, not `sed`/`awk`
   (BSD `sed` joins a replacement's newline into one line). Shell loops
-  over a list go in a `#!/bin/bash` script: the Bash tool's shell does
-  not word-split `$var`.
+  over a list go in a `#!/bin/bash` script, because the Bash tool's
+  shell does not word-split `$var`.
 - `gh` uploads images to PRs and issues: `gh pr comment <n> --attach
   ./shot.png` (`--edit-last` replaces your last comment). A body
   reference like `![alt](./shot.png)` becomes the uploaded URL.
 - Administer a deployed Heimdall with the local `heimdallctl` and an
   `api` context (`heimdallctl ... --context chronos`). Never suggest
-  `kubectl exec ... heimdallctl --context env`: that is break-glass
+  `kubectl exec ... heimdallctl --context env`. That is break-glass
   only, even where a doc shows it.
 
 # Version Control Rules

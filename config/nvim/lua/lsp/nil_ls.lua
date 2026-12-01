@@ -14,6 +14,11 @@ function M.setup()
         formatting = {
           command = nil,
         },
+        nix = {
+          flake = {
+            autoArchive = false,
+          },
+        },
       },
     },
   })
