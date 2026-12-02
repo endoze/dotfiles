@@ -46,6 +46,10 @@
       # Does not follow nixpkgs: Hyprland is built and cached against its own pin.
       url = "github:hyprwm/Hyprland";
     };
+    linkvm = {
+      url = "git+ssh://git@github.com/endoze/linkvm?ref=main";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     mac-app-util = {
       url = "github:hraban/mac-app-util";
       # Follows nixpkgs because SBCL < 2.6.6 cannot start on macOS 27
@@ -71,6 +75,10 @@
     };
     nur = {
       url = "github:nix-community/NUR";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    ospk = {
+      url = "git+ssh://git@github.com/endoze/ospk?ref=master";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     rust-overlay = {
@@ -129,6 +137,7 @@
             inputs.aurora.nixosModules.image
             inputs.aurora.nixosModules.installed
             inputs.monban.nixosModules.default
+            inputs.ospk.nixosModules.default
             ({ ... }: {
               nixpkgs.overlays = [
                 inputs.aurora.inputs.apple-silicon.overlays.default
@@ -142,6 +151,8 @@
           os = "nixos";
           nixosExtraModules = [
             inputs.monban.nixosModules.default
+            inputs.linkvm.nixosModules.default
+            inputs.ospk.nixosModules.default
             ({ ... }: { nixpkgs.overlays = [ inputs.nix-cachyos-kernel.overlays.pinned ]; })
             inputs.waydroid-nvidia-nix.nixosModules.waydroid-nvidia
           ];

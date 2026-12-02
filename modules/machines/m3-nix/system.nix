@@ -169,6 +169,7 @@ in
 
   services.upower.enable = true;
   services.fstrim.enable = true;
+  services.ospk.enable = true;
   environment.systemPackages = [ pkgs.brightnessctl ];
 
   users.users.${userConfig.username} = {

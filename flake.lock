@@ -850,6 +850,27 @@
         "type": "github"
       }
     },
+    "linkvm": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796239371,
+        "narHash": "sha256-fCduv+4hSYUNJ3Tfbnn3sUiDKTIeYwHDQvEiR7dWk8c=",
+        "ref": "main",
+        "rev": "e5b53ee56c6ce3c1e6afee19f52b7355b4e13f45",
+        "revCount": 36,
+        "type": "git",
+        "url": "ssh://git@github.com/endoze/linkvm"
+      },
+      "original": {
+        "ref": "main",
+        "type": "git",
+        "url": "ssh://git@github.com/endoze/linkvm"
+      }
+    },
     "mac-app-util": {
       "inputs": {
         "cl-nix-lite": "cl-nix-lite",
@@ -1155,6 +1176,27 @@
         "type": "github"
       }
     },
+    "ospk": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796232068,
+        "narHash": "sha256-I/sGQSvGQ3hNXVdIUzPWj26LnVeXaKx5gxr5cLhXEcQ=",
+        "ref": "master",
+        "rev": "6455f9b3a6f2089c1cc335117e19f5e14e32a12d",
+        "revCount": 8,
+        "type": "git",
+        "url": "ssh://git@github.com/endoze/ospk"
+      },
+      "original": {
+        "ref": "master",
+        "type": "git",
+        "url": "ssh://git@github.com/endoze/ospk"
+      }
+    },
     "pre-commit-hooks": {
       "inputs": {
         "flake-compat": "flake-compat_2",
@@ -1187,6 +1229,7 @@
         "herdr": "herdr",
         "home-manager": "home-manager",
         "hyprland": "hyprland",
+        "linkvm": "linkvm",
         "mac-app-util": "mac-app-util",
         "matcha": "matcha",
         "monban": "monban",
@@ -1194,6 +1237,7 @@
         "nix-darwin": "nix-darwin",
         "nixpkgs": "nixpkgs_5",
         "nur": "nur",
+        "ospk": "ospk",
         "rust-overlay": "rust-overlay",
         "shirase": "shirase",
         "sops-nix": "sops-nix",

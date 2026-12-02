@@ -52,6 +52,9 @@
     openFirewall = true;
   };
 
+  services.linkvm-client.enable = true;
+  services.ospk.enable = true;
+
   programs.localsend = {
     enable = true;
     openFirewall = true;
