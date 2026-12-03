@@ -19,6 +19,10 @@
     ".pi/agent/settings.json".source =
       config.lib.file.mkOutOfStoreSymlink "${userConfig.dotfilesPath}/config/pi/settings.json";
 
+    # Shared with Claude Code so the rules live in one place.
+    ".pi/agent/AGENTS.md".source =
+      config.lib.file.mkOutOfStoreSymlink "${userConfig.dotfilesPath}/config/claude/CLAUDE.md";
+
     # RTK transparently rewrites supported bash commands through its Pi extension.
     # Keep the recovery and bypass guidance in the system prompt so condensed
     # output is treated as authoritative instead of immediately rerun unfiltered.

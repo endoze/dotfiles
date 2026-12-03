@@ -4,6 +4,7 @@
   imports = [
     ./darwin/attic-cache.nix
     ./darwin/nix-gc.nix
+    ./darwin/ssh-agent-link.nix
     ./darwin/swiftformat.nix
   ];
 
