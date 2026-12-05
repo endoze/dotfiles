@@ -85,6 +85,9 @@ in
   };
   # The text first-boot wizard already rekeyed the disk to the owner's password.
   aurora.firstboot.passwordHooks = false;
+  # Aurora leaves sshd stopped at boot and port 22 closed.
+  aurora.openssh.startAtBoot = true;
+  services.openssh.openFirewall = true;
 
   # Aurora boots through GRUB on its own ESP; the shared systemd-boot default
   # does not apply here.
