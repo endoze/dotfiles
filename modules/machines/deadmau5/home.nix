@@ -9,6 +9,8 @@
     ../../home/meta/gui-linux.nix
     ../../home/linux/walker.nix
     ../../home/linux/llm-lab.nix
+    ../../home/linux/rex.nix
+    inputs.rex.homeManagerModules.default
     inputs.walker.homeManagerModules.default
   ];
 

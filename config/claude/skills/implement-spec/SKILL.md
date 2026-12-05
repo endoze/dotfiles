@@ -16,6 +16,8 @@ This repo uses jujutsu. Use `jj` for every version-control command, never `git`,
 
 The tickets are not a list of steps. They are a **task graph** with blocking relationships between them. This means there is always a **frontier** of tickets which are ready to be grabbed.
 
+Start every subagent with a fresh context window.
+
 Communication to and from subagents should be sparse. Communicate primarily through **context pointers**: to the spec, tickets, research notes, and previous commits. Don't duplicate information already available via pointers.
 
 **Implementer subagents** should be run in the background where possible for maximum concurrency.
@@ -28,7 +30,7 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
 3. Each PR's bookmark is named `<type>/<slug>` from the PR's title, with the ticket id in it when the PR holds one ticket (e.g. `feat/proj-142-airlift-planner`). Nothing is created up front.
 
-4. Use **implementer subagents** to implement each ticket. Tickets that ship in the same PR are built one after another, each on top of the last, so they fold into one change; tickets in different PRs may run at once. Work happens in the workspace the run started in, whichever one that is: an implementer running alone works there on a new change, `jj new <top>`, where `<top>` is the current top of the stack. Create a jj workspace only when two or more implementers run at once, one per concurrent implementer; a linear task graph never needs one: `jjwt -C <repo> switch --create <ticket-slug> --base <top>`. Before the first `jj new`, note the starting workspace's `@`, and return to it when the run ends (`jj edit <change>`, or `jj new <its parent>` if jj abandoned it as empty). Each implementer subagent:
+4. Use a fresh **implementer subagent** for each ticket. Tickets that ship in the same PR are built one after another, each on top of the last, so they fold into one change; tickets in different PRs may run at once. Work happens in the workspace the run started in, whichever one that is: an implementer running alone works there on a new change, `jj new <top>`, where `<top>` is the current top of the stack. Create a jj workspace only when two or more implementers run at once, one per concurrent implementer; a linear task graph never needs one: `jjwt -C <repo> switch --create <ticket-slug> --base <top>`. Before the first `jj new`, note the starting workspace's `@`, and return to it when the run ends (`jj edit <change>`, or `jj new <its parent>` if jj abandoned it as empty). Each implementer subagent:
    - works only inside its working copy (the starting workspace, or its own), and confirms `jj log -r @-` is the top of the stack (or rebases with `jj rebase -s @ -d <top>`) before starting;
    - calls the Skill tool with `tdd` to build the ticket;
    - records the work as exactly one change with `jj commit -m "<conventional message>"`, so it sits at `@-`, and folds any later edits into it with `jj squash --into @-` rather than committing again;

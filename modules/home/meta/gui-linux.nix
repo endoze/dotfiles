@@ -7,13 +7,15 @@
     (final: prev: {
       openldap = prev.openldap.overrideAttrs (_: { doCheck = false; });
 
-      # Discord's voice-state tray icons are colored pixmaps that bypass the
-      # icon theme; swap in white copies to match the tray.
+      # Discord swaps its tray icon for voice and unread states. Pin every
+      # state to the plain logo.
       discord = prev.discord.override {
         unwrappedDiscord = prev.discord.passthru.unwrappedDiscord.overrideAttrs (old: {
           postInstall = (old.postInstall or "") + ''
-            cp ${../linux/discord-tray}/*.png \
-              $out/opt/Discord/modules/discord_desktop_core/app/images/systemtray/linux/
+            dir=$out/opt/Discord/modules/discord_desktop_core/app/images/systemtray/linux
+            for f in "$dir"/tray-*.png; do
+              cp --remove-destination "$dir/tray.png" "$f"
+            done
           '';
         });
       };
