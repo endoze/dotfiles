@@ -11,56 +11,6 @@ let
   palmGuard = pkgs.writeShellScriptBin "palm-guard" ''
     exec ${pkgs.python3}/bin/python3 -I ${palmGuardSrc}/palm-guard "$@"
   '';
-
-  # Aurora's U-Boot finds its own ESP only on an "apple,nvme-ans2" controller,
-  # which the J516C device tree doesn't list, so it boots Omarchy's ESP. Add
-  # that name to the Stage 2 tree after Aurora rewrites it.
-  patchStage2Nvme = pkgs.writeShellApplication {
-    name = "m3-nix-patch-stage2-nvme";
-    runtimeInputs = with pkgs; [ dtc gnugrep coreutils ];
-    text = ''
-      bin=''${1:-/boot/efi}/m1n1/boot.bin
-      node=/soc/nvme@34dcc0000
-      work=$(mktemp -d)
-      trap 'rm -rf "$work"' EXIT
-
-      [[ -f $bin ]] || { echo "m3-nix: no $bin, skipping NVMe patch"; exit 0; }
-
-      while read -r off; do
-        size=$((16#$(od -An -tx1 -j $((off + 4)) -N4 "$bin" | tr -d ' \n')))
-        dd if="$bin" of="$work/dt.dtb" bs=1 skip="$off" count="$size" status=none 2>/dev/null || continue
-        board=$(fdtget "$work/dt.dtb" / compatible 2>/dev/null) || continue
-        grep -qw 'apple,j516c' <<<"$board" || continue
-
-        compat=$(fdtget "$work/dt.dtb" "$node" compatible)
-
-        if grep -qw 'apple,nvme-ans2' <<<"$compat"; then
-          echo "m3-nix: Stage 2 NVMe compatible already patched"
-          exit 0
-        fi
-
-        # shellcheck disable=SC2086
-        fdtput -t s "$work/dt.dtb" "$node" compatible $compat apple,nvme-ans2
-        need=$(stat -c %s "$work/dt.dtb")
-        want=$(( ( (need - size + 63) / 64 ) * 64 + size ))
-        dtc -q -I dtb -O dtb -S "$want" -o "$work/new.dtb" "$work/dt.dtb"
-
-        {
-          head -c "$off" "$bin"
-          cat "$work/new.dtb"
-          tail -c +$((off + size + 1)) "$bin"
-        } > "$work/boot.bin"
-
-        cp "$work/boot.bin" "$bin.tmp"
-        sync "$bin.tmp"
-        mv "$bin.tmp" "$bin"
-        echo "m3-nix: patched Stage 2 NVMe compatible"
-        exit 0
-      done < <(LC_ALL=C grep -obUaF $'\xd0\x0d\xfe\xed' "$bin" | cut -d: -f1)
-
-      echo "m3-nix: no J516C device tree in $bin, skipping NVMe patch"
-    '';
-  };
 in
 {
   imports = [
@@ -93,9 +43,10 @@ in
   # does not apply here.
   boot.loader.systemd-boot.enable = lib.mkForce false;
   boot.loader.efi.canTouchEfiVariables = lib.mkForce false;
-  boot.loader.grub.extraInstallCommands = lib.mkAfter ''
-    ${patchStage2Nvme}/bin/m3-nix-patch-stage2-nvme ${config.boot.loader.efi.efiSysMountPoint}
-  '';
+
+  # The firmware check is a boot-time oneshot. Staying active after it exits
+  # keeps switch-to-configuration from running it again on every rebuild.
+  systemd.services.aurora-wifi-firmware.serviceConfig.RemainAfterExit = true;
 
   boot.kernelParams = [
     # The stub's GPU firmware build (TEXT 125f0497) is not pinned for J516C yet
@@ -111,8 +62,14 @@ in
   # the disk unlock prompt with Plymouth there, but "minimal" turns it off.
   boot.plymouth.enable = true;
 
-  # The shared greeter forces Vulkan, which the M3's G15 GPU lacks (OpenGL only).
-  programs.monban.greeterEnvironment = lib.mkForce { WLR_RENDERER = "pixman"; };
+  # The G15 GPU has OpenGL but no Vulkan. The display (apple-drm) and GPU are
+  # separate devices with no pairing wlroots can find, so cage is told both.
+  programs.monban.greeterEnvironment = lib.mkForce {
+    WLR_RENDERER = "gles2";
+    WLR_DRM_DEVICES = "/dev/dri/by-path/platform-display-subsystem-card";
+    WLR_RENDER_DRM_DEVICE = "/dev/dri/by-path/platform-40a400000.gpu-render";
+    GSK_RENDERER = "ngl";
+  };
 
   sops = {
     # /home is its own subvolume here and is not mounted yet when secrets
@@ -123,6 +80,14 @@ in
   };
 
   networking.hostName = "m3-nix";
+  # GitHub Pages rate-limits the Aurora binary cache per IPv6 address; pinning
+  # its IPv4 addresses keeps substitution working when IPv6 is blocked.
+  networking.hosts = {
+    "185.199.108.153" = [ "aurorasilicon.org" ];
+    "185.199.109.153" = [ "aurorasilicon.org" ];
+    "185.199.110.153" = [ "aurorasilicon.org" ];
+    "185.199.111.153" = [ "aurorasilicon.org" ];
+  };
   systemd.services.NetworkManager-wait-online.enable = false;
 
   services.dnsmasq-resolver.enable = true;
