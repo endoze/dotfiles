@@ -81,6 +81,10 @@
       url = "git+ssh://git@github.com/endoze/ospk?ref=master";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    rex = {
+      url = "https://pkgs.superlogical.com/rex/nix/stable.tar.gz";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     rust-overlay = {
       url = "github:oxalica/rust-overlay";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -98,10 +102,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.elephant.follows = "elephant";
     };
-    # Does not follow nixpkgs: virglrenderer-nvidia and the guest Vulkan stack
-    # build from source against the nixpkgs this flake pins and tests.
+    # Follows nixpkgs because virgl_test_server loads the host's Mesa from
+    # /run/opengl-driver, which needs the same glibc. virglrenderer-nvidia and
+    # the guest Vulkan stack build from source, untested upstream on this pin.
     waydroid-nvidia-nix = {
       url = "github:yigexuanmu/waydroid-nvidia-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
   };
 

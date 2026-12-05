@@ -83,6 +83,13 @@
     serviceConfig.Restart = "on-failure";
   };
 
+  # The agent registers its tray icon once at startup and never retries, so it
+  # must start after eww owns the SNI watcher name.
+  systemd.user.services.linkvm-agent = {
+    after = [ "eww.service" ];
+    wants = [ "eww.service" ];
+  };
+
   # extraSetFlags, not extraUpFlags: extraUpFlags needs authKeyFile, which this host lacks.
   services.tailscale = {
     useRoutingFeatures = "server";

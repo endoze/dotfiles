@@ -1,9 +1,10 @@
 # Matt Pocock skills: machine-wide setup
 
 Matt Pocock's 27 skills are now installed machine-wide in
-`config/claude/skills/`. They are upstream v1.3.1 (`mattpocock/skills` at
-`49dd158`, 2026-10-09), with every general edit from f-forge, c2ai, and
-gjallarhorn merged on top. `~/.claude/skills` is an out-of-store symlink to
+`config/claude/skills/`. They were installed from upstream v1.3.1
+(`mattpocock/skills` at `49dd158`, 2026-10-09) with every general edit from
+f-forge, c2ai, and gjallarhorn merged on top, then synced to upstream
+`72188b29` (2026-12-04). `~/.claude/skills` is an out-of-store symlink to
 that directory, so they are live already: no `nix-home` needed. Superpowers
 is uninstalled. Nothing is committed.
 
@@ -222,13 +223,23 @@ installed under `config/pi/skills`. pi has no recorded use of them.
 
 ## Updating from upstream
 
-The installed copy is upstream `49dd158` plus local edits. To take a newer
+The installed copy is upstream `72188b29` plus local edits. To take a newer
 upstream:
-1. Shallow-clone `mattpocock/skills` at both `49dd158` and the new tag into a
-   scratch dir.
-2. For each file, run `diff3 -m <installed> <49dd158 copy> <new copy>`.
+1. Clone `mattpocock/skills` into a scratch dir with `jj git clone`.
+2. For each changed file, run `diff3 -m <installed> <72188b29 copy> <new copy>`.
 3. Drop `agents/` and resolve conflicts by hand.
 4. Record the new base commit here.
+
+Upstream changes declined on purpose (re-decline them on the next sync):
+
+- `implement`: commit before code review and commit fixes on top. It breaks
+  one commit per PR; the local order reviews, commits, then folds fixes in.
+- `implement-spec` step 8: rewrite the draft PR body and comment the review
+  reports on it. The stack flow opens no draft, and PR comments need an
+  explicit ask.
+- `setup-matt-pocock-skills`: the GitLab merge request line.
+- `code-review` and the beta `perfect-docs` and `software-factory` skills:
+  not installed.
 
 ## Other findings
 
