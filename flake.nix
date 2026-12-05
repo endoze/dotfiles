@@ -46,6 +46,10 @@
       # Does not follow nixpkgs: Hyprland is built and cached against its own pin.
       url = "github:hyprwm/Hyprland";
     };
+    ironbar = {
+      url = "github:JakeStanger/ironbar";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     linkvm = {
       url = "git+ssh://git@github.com/endoze/linkvm?ref=main";
       inputs.nixpkgs.follows = "nixpkgs";

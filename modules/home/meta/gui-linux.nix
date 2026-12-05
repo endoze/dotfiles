@@ -32,7 +32,7 @@
     ../linux/shirase.nix
     ../linux/tokyonight-gtk-theme.nix
     ../linux/tokyonight-icon-theme.nix
-    ../linux/eww.nix
+    ../linux/ironbar.nix
     ../linux/awww.nix
     ../linux/wallpaper-picker.nix
     ../linux/cliphist.nix
@@ -132,6 +132,12 @@
           replace nm-signal-50-secure wifi-strength-2-lock
           replace nm-signal-75-secure wifi-strength-3-lock
           replace nm-signal-100-secure wifi-strength-4-lock
+
+          # WhiteSur-dark shares the light variant's icon cache, which lists
+          # this icon, but never ships the file. GTK4 trusts the cache and
+          # draws a broken icon (linkvm's tray item).
+          cp $out/share/icons/WhiteSur/devices/symbolic/input-keyboard-symbolic.svg \
+            $out/share/icons/WhiteSur-dark/devices/symbolic/
         '';
       });
     };

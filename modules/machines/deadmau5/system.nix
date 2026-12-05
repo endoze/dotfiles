@@ -75,19 +75,19 @@
     SUBSYSTEM=="drm", KERNEL=="card[0-9]*", DRIVERS=="nvidia", SYMLINK+="dri/nvidia-dgpu"
   '';
 
-  # Started before eww, Sunshine races for the SNI watcher name and breaks the
-  # tray. wants, not requires, so an eww flap doesn't stop sunshine.
+  # Started before the bar, Sunshine races for the SNI watcher name and breaks the
+  # tray. wants, not requires, so a bar flap doesn't stop sunshine.
   systemd.user.services.sunshine = {
-    after = [ "graphical-session.target" "eww.service" ];
-    wants = [ "graphical-session.target" "eww.service" ];
+    after = [ "graphical-session.target" "eww.service" "ironbar.service" ];
+    wants = [ "graphical-session.target" "eww.service" "ironbar.service" ];
     serviceConfig.Restart = "on-failure";
   };
 
   # The agent registers its tray icon once at startup and never retries, so it
-  # must start after eww owns the SNI watcher name.
+  # must start after the bar owns the SNI watcher name.
   systemd.user.services.linkvm-agent = {
-    after = [ "eww.service" ];
-    wants = [ "eww.service" ];
+    after = [ "eww.service" "ironbar.service" ];
+    wants = [ "eww.service" "ironbar.service" ];
   };
 
   # extraSetFlags, not extraUpFlags: extraUpFlags needs authKeyFile, which this host lacks.

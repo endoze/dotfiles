@@ -8,7 +8,7 @@ local steam       = "env STEAM_FORCE_DESKTOPUI_SCALING=2.0 steam -compat-force-s
 
 local home       = os.getenv("HOME")
 local hyprScript = home .. "/.config/hypr/scripts"
-local ewwScript  = home .. "/.config/eww/scripts"
+local barScript  = home .. "/.config/ironbar/scripts"
 
 hl.bind(mainMod .. " + Q", hl.dsp.window.close())
 hl.bind(mainMod .. " + T", hl.dsp.exec_cmd(terminal))
@@ -36,7 +36,7 @@ hl.bind(mainMod .. " + SHIFT + M", hl.dsp.exec_cmd("loginctl lock-session"))
 hl.bind(mainMod .. " + SHIFT + F", hl.dsp.window.fullscreen())
 hl.bind(mainMod .. " + SHIFT + I", hl.dsp.exec_cmd(hyprScript .. "/pip.sh"))
 hl.bind(mainMod .. " + CONTROL + H", hl.dsp.exec_cmd(hyprScript .. "/hdr-toggle.sh"))
-hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd("hyprctl reload && eww reload"))
+hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd("hyprctl reload && ironbar reload"))
 
 hl.bind(mainMod .. " + h", hl.dsp.focus({ direction = "l" }))
 hl.bind(mainMod .. " + l", hl.dsp.focus({ direction = "r" }))
@@ -71,10 +71,10 @@ hl.bind(mainMod .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }))
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
-hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd(ewwScript .. "/volume-osd.sh raise"),        { locked = true, repeating = true })
-hl.bind("XF86AudioLowerVolume",  hl.dsp.exec_cmd(ewwScript .. "/volume-osd.sh lower"),        { locked = true, repeating = true })
-hl.bind("XF86AudioMute",         hl.dsp.exec_cmd(ewwScript .. "/volume-osd.sh mute"),         { locked = true, repeating = true })
-hl.bind("XF86AudioMicMute",      hl.dsp.exec_cmd(ewwScript .. "/volume-osd.sh micmute"),      { locked = true, repeating = true })
+hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd(barScript .. "/volume-osd.sh raise"),        { locked = true, repeating = true })
+hl.bind("XF86AudioLowerVolume",  hl.dsp.exec_cmd(barScript .. "/volume-osd.sh lower"),        { locked = true, repeating = true })
+hl.bind("XF86AudioMute",         hl.dsp.exec_cmd(barScript .. "/volume-osd.sh mute"),         { locked = true, repeating = true })
+hl.bind("XF86AudioMicMute",      hl.dsp.exec_cmd(barScript .. "/volume-osd.sh micmute"),      { locked = true, repeating = true })
 
 hl.bind("XF86AudioNext",  hl.dsp.exec_cmd("playerctl next"),       { locked = true })
 hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })

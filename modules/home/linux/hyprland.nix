@@ -5,7 +5,7 @@
     "hypr".source = config.lib.file.mkOutOfStoreSymlink "${userConfig.dotfilesPath}/config/hypr";
 
     # Disable XDG autostart: autostarted .desktop files (e.g. blueman) race our
-    # systemd user services and can take the tray's dbus name before eww. The
+    # systemd user services and can take the tray's dbus name before the bar. The
     # template drop-in covers every generated app-*@autostart instance.
     "systemd/user/app-@autostart.service.d/disable.conf".text = ''
       [Unit]
