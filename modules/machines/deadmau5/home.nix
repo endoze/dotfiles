@@ -43,9 +43,9 @@
     Unit = {
       Description = "Tailscale tray icon";
       PartOf = [ "graphical-session.target" ];
-      After = [ "graphical-session.target" "eww.service" ];
-      # Wants, not Requires: an eww restart must not cascade-stop the applet.
-      Wants = [ "eww.service" ];
+      After = [ "graphical-session.target" "eww.service" "ironbar.service" ];
+      # Wants, not Requires: a bar restart must not cascade-stop the applet.
+      Wants = [ "eww.service" "ironbar.service" ];
       ConditionEnvironment = "WAYLAND_DISPLAY";
     };
     Service = {

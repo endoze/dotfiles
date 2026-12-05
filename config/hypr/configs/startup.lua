@@ -1,5 +1,5 @@
--- eww is started via systemd (modules/home/linux/eww.nix) so SNI clients can
--- order themselves After=eww.service and avoid racing for the systray watcher.
+-- The bar (modules/home/linux/ironbar.nix or eww.nix) is started via systemd so SNI
+-- clients can order themselves After= its unit and avoid racing for the systray watcher.
 hl.on("hyprland.start", function()
   -- Retried: xrdb needs XWayland's DISPLAY, which is not necessarily up when
   -- this fires. A single attempt can fail silently and leave XWayland apps

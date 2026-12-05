@@ -1,0 +1,215 @@
+/* Transparent menu bar with frosted glass menus. Fixed monochrome palette. */
+
+@define-color fg rgba(255, 255, 255, 0.92);
+@define-color fg_dim rgba(255, 255, 255, 0.45);
+@define-color hover rgba(255, 255, 255, 0.14);
+@define-color accent_hover rgba(10, 132, 255, 0.75);
+@define-color glass_fill rgba(80, 86, 92, 0.68);
+@define-color glass_outline rgba(4, 5, 6, 0.65);
+@define-color glass_sep rgba(255, 255, 255, 0.12);
+
+* {
+  all: unset;
+  font-family: "Inter", "JetBrainsMono Nerd Font", sans-serif;
+  font-size: 16px;
+  font-weight: 500;
+  color: @fg;
+}
+
+.background {
+  background: transparent;
+}
+
+/* The bar has no background: items sit on the wallpaper in pure white bold,
+   with a soft shadow so they stay legible on light wallpapers. */
+#bar {
+  padding: 0 5px;
+}
+
+#bar label,
+#bar button {
+  color: #ffffff;
+  font-weight: 700;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  -gtk-icon-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+/* A popover is a CSS child of the button that opens it, so every bar rule
+   reaches into it. Popup rules below are prefixed `#bar popover` to win. */
+#bar popover label,
+#bar popover button {
+  color: @fg;
+  font-weight: 500;
+  text-shadow: none;
+  -gtk-icon-shadow: none;
+}
+
+/* Modules sit inside revealers, so spacing goes on each module root. */
+#bar .widget { margin: 0 9px; }
+
+.logo > label {
+  min-width: 24px;
+  font-family: "JetBrainsMono Nerd Font Propo";
+  font-size: 22px;
+}
+
+.logo {
+  border-radius: 9px;
+  padding: 2px 6px;
+}
+.logo:hover,
+.open .logo {
+  background: rgba(255, 255, 255, 0.13);
+}
+
+#bar .appname { font-weight: 800; }
+
+/* Workspaces as menu titles: the active space gets the "open menu"
+   highlight, occupied spaces read as normal titles, empty ones are faint.
+   scripts/workspaces.sh sets `focused` and `occupied` on each module. */
+#bar .widget.ws { margin: 0 1px; }
+#bar .widget#ws1 { margin-left: 3px; }
+#bar .widget.watcher { margin: 0; }
+.ws-item {
+  padding: 4px 11px;
+  border-radius: 5px;
+  transition: all 120ms ease;
+}
+#bar .ws-item > label { color: @fg_dim; }
+.ws-item:hover { background: @hover; }
+#bar .ws-item:hover > label,
+#bar .occupied .ws-item > label,
+#bar .focused .ws-item > label { color: #ffffff; }
+.focused .ws-item { background: rgba(255, 255, 255, 0.2); }
+
+/* Right side */
+.tray .item { margin: 0 8px; }
+.tray .item:first-child { margin-left: 0; }
+.tray .item:last-child { margin-right: 0; }
+
+.glyph,
+.glyph > label {
+  font-family: "JetBrainsMono Nerd Font Propo";
+  font-size: 18px;
+  font-weight: 400;
+}
+
+.sysinfo .item,
+.stat {
+  padding: 3px 8px;
+  border-radius: 5px;
+}
+.sysinfo .item { margin: 0 9px; }
+.sysinfo .item:first-child { margin-left: 0; }
+.sysinfo .item:last-child { margin-right: 0; }
+.sysinfo .item:hover,
+.stat:hover {
+  background: @hover;
+}
+.active .stat.vol { background: rgba(255, 255, 255, 0.2); }
+
+.clock { padding: 2px 4px; }
+
+/* Glass cards: every popover (custom popups, tray menus, calendar) and
+   tooltips share one look. */
+popover > contents,
+tooltip {
+  background: @glass_fill;
+  border: 1px solid @glass_outline;
+  border-radius: 15px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.30),
+    inset 1px 0 0 rgba(255, 255, 255, 0.10),
+    inset -1px 0 0 rgba(255, 255, 255, 0.10),
+    inset 0 3px 6px rgba(255, 255, 255, 0.05),
+    0 4px 24px rgba(0, 0, 0, 0.30);
+}
+
+tooltip {
+  border-radius: 10px;
+  padding: 5px 12px;
+}
+tooltip label { font-size: 14px; }
+
+/* Power menu */
+.pm-glass {
+  padding: 7px 0 6px 0;
+  min-width: 262px;
+}
+.pm-item {
+  min-height: 30px;
+  padding: 0 17px;
+  margin: 0 6px;
+  border-radius: 9px;
+  transition: all 120ms ease;
+}
+.pm-item:hover { background: @accent_hover; }
+.pm-sep {
+  background: @glass_sep;
+  min-height: 1px;
+  margin: 5px 17px;
+}
+
+/* Tray menus (GTK4 PopoverMenu) */
+popover.menu > contents { padding: 7px 0 6px 0; }
+popover.menu modelbutton {
+  min-height: 30px;
+  padding: 0 17px;
+  margin: 0 6px;
+  border-radius: 9px;
+  transition: all 120ms ease;
+}
+popover.menu modelbutton:hover { background: @accent_hover; }
+popover.menu separator {
+  background: @glass_sep;
+  min-height: 1px;
+  margin: 5px 17px;
+}
+
+/* Clock calendar popup */
+.popup-clock { padding: 12px 14px; }
+#bar popover .calendar-clock { font-size: 15px; font-weight: 600; margin-bottom: 8px; }
+.popup-clock calendar { padding: 2px; }
+.popup-clock calendar > header { margin-bottom: 6px; }
+.popup-clock calendar > grid > label { padding: 4px 6px; border-radius: 6px; }
+#bar popover calendar > grid > label.day-name { color: @fg_dim; font-size: 13px; }
+#bar popover calendar > grid > label.other-month { color: rgba(255, 255, 255, 0.25); }
+.popup-clock calendar > grid > label.today { background: @accent_hover; }
+
+/* Audio OSD card (volume + mic) */
+.osd-glass { padding: 10px 14px; }
+.osd-row { margin: 6px 0; }
+#bar popover .osd-device { font-size: 13px; font-weight: 600; }
+#bar popover .osd-icon {
+  font-family: "JetBrainsMono Nerd Font Propo";
+  color: rgba(255, 255, 255, 0.75);
+}
+#bar popover .osd-icon-low { font-size: 13px; min-width: 14px; margin-right: 10px; }
+#bar popover .osd-icon-high { font-size: 15px; min-width: 18px; margin-left: 10px; }
+#bar popover .muted .osd-icon { color: @fg_dim; }
+
+.osd-bar { min-height: 8px; min-width: 170px; }
+.osd-bar trough {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 4px;
+  min-height: 8px;
+}
+.osd-bar highlight {
+  background: @fg;
+  border-radius: 4px;
+  min-height: 8px;
+}
+.osd-bar slider { min-width: 0; min-height: 0; }
+.muted .osd-bar highlight { background: transparent; }
+
+/* Tick row sits under the slider only: inset by the low glyph's width and
+   spacing. Each dot is wrapped by ironbar, so no :first-child spacing. */
+.osd-ticks { margin-left: 20px; }
+.osd-tick {
+  min-width: 3px;
+  min-height: 3px;
+  margin: 0 4px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+}
