@@ -197,9 +197,18 @@ per ticket.
   empty change. Create with `jjwt -C <repo> switch --create <name>
   --base <rev>`, remove with `jjwt -C <repo> remove <name>`. Never
   touch another workspace's directory or `@`.
-- Never commit unless explicitly asked to do so.
+- Never commit unless explicitly asked to do so. Exception: a jig Agent working
+  a Work Order may run `jj commit` and `jj squash` in its own Checkout, because
+  its Workflow asks for it. It still never pushes.
 - NEVER pass `--allow-new` to `jj git push`. jj removed the flag, and a
   new bookmark pushes without it: `jj git push -b <bookmark>`.
+- jj has no uncommitted state. Every jj command snapshots the working
+  copy into the `@` commit. Never say uncommitted, staged, dirty or
+  stash, and never warn about losing unsaved work.
+- `jj git push` is the normal way to update a bookmark, and it already
+  refuses if the remote moved. Never call it a force push.
+- Changing a commit rebases all its descendants automatically. Never
+  plan, suggest or warn about rebasing a stack's upper commits by hand.
 
 # Stacked PR Rules
 
@@ -215,7 +224,7 @@ per ticket.
   follow-up commit, or a slew of commits under one bookmark. More work
   for an open PR is folded into its commit (`jj squash --into
   <bookmark>`, or `jj new <bookmark>`, edit, `jj squash
-  --use-destination-message`), then the bookmark is force-pushed. A
+  --use-destination-message`), then the bookmark is pushed. A
   second piece of work is a second PR stacked on the first, each with
   exactly one commit. Before any push, `jj log -r 'trunk()..<bookmark>'`
   must show one commit per bookmark in the stack. This overrides any

@@ -15,6 +15,7 @@ return {
   "marksman",
   "nil_ls",
   "ocamllsp",
+  "oxlint",
   "phpantom_lsp",
   "roslyn_ls",
   "ruby_lsp",

@@ -39,6 +39,7 @@
     docker-buildx
     docker-compose
     doctl
+    ffmpeg
     frp
     gh-dash
     gh-stack

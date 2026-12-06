@@ -1,4 +1,4 @@
-{ config, pkgs, lib, ... }:
+{ config, pkgs, lib, userConfig, ... }:
 
 {
   imports = [
@@ -21,6 +21,9 @@
   ];
 
   herdr.serverApp.codesignIdentity = "Apple Development: Chris Stephan (W5825E5963)";
+
+  xdg.configFile."rex/init.lua".source =
+    config.lib.file.mkOutOfStoreSymlink "${userConfig.dotfilesPath}/config/rex/init.lua";
 
   programs.mysql = {
     enable = false;
