@@ -10,6 +10,7 @@
     ../../home/linux/walker.nix
     ../../home/linux/llm-lab.nix
     ../../home/linux/rex.nix
+    ../../home/linux/rex-rune.nix
     inputs.rex.homeManagerModules.default
     inputs.walker.homeManagerModules.default
   ];
@@ -30,6 +31,11 @@
       beetle-psx-hw
     ]))
     ventoy-full-gtk
+    # Skips upstream's clippy, test, and smoke-test pass, which roughly
+    # doubles the build.
+    (inputs.rex-rune.packages.${pkgs.stdenv.hostPlatform.system}.rex-rune.overrideAttrs {
+      doCheck = false;
+    })
     (inputs.claude-desktop.packages.${pkgs.stdenv.hostPlatform.system}.claude-desktop.override {
       nodePackages = { inherit (pkgs) asar; };
     })

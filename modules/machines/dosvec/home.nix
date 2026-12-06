@@ -1,8 +1,10 @@
-{ config, pkgs, lib, userConfig, ... }:
+{ config, pkgs, lib, inputs, userConfig, ... }:
 
 {
   imports = [
     ../../home/meta/cli.nix
+    ../../home/linux/rex.nix
+    inputs.rex.homeManagerModules.default
   ];
 
   services.gpg-agent = {

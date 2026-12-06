@@ -89,6 +89,9 @@
       url = "https://pkgs.superlogical.com/rex/nix/stable.tar.gz";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Pinned to the v0.16.4 commit, with no nixpkgs follows, so Rune rebuilds
+    # from source only when this rev changes.
+    rex-rune.url = "github:shuv1337/rex-rune/023241fe5d8fd1aae658c93f7edd4f66b07f2ce4";
     rust-overlay = {
       url = "github:oxalica/rust-overlay";
       inputs.nixpkgs.follows = "nixpkgs";
