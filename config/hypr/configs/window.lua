@@ -79,6 +79,8 @@ hl.window_rule({
 -- shadows instead of blurred boxes; blur_popups frosts the bar's GTK menus.
 hl.layer_rule({ match = { namespace = "eww-bar" },       blur = true, blur_popups = true, ignore_alpha = 0.5 })
 hl.layer_rule({ match = { namespace = "eww-powermenu" }, blur = true, ignore_alpha = 0.5 })
+-- ironbar: its popups (menus, OSD, calendar) are xdg popups of the bar layer.
+hl.layer_rule({ match = { namespace = "ironbar" },       blur = true, blur_popups = true, ignore_alpha = 0.5 })
 -- shirase (GTK4 layer-shell, default namespace): popups and the center panel.
 -- Lower threshold: its cards are 40% glass; text shadows stay under 0.3.
 hl.layer_rule({ match = { namespace = "gtk4-layer-shell" }, blur = true, ignore_alpha = 0.3 })

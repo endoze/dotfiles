@@ -46,6 +46,10 @@
       # Does not follow nixpkgs: Hyprland is built and cached against its own pin.
       url = "github:hyprwm/Hyprland";
     };
+    ironbar = {
+      url = "github:JakeStanger/ironbar";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     linkvm = {
       url = "git+ssh://git@github.com/endoze/linkvm?ref=main";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -81,6 +85,13 @@
       url = "git+ssh://git@github.com/endoze/ospk?ref=master";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    rex = {
+      url = "https://pkgs.superlogical.com/rex/nix/stable.tar.gz";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    # Pinned to the v0.16.4 commit, with no nixpkgs follows, so Rune rebuilds
+    # from source only when this rev changes.
+    rex-rune.url = "github:shuv1337/rex-rune/023241fe5d8fd1aae658c93f7edd4f66b07f2ce4";
     rust-overlay = {
       url = "github:oxalica/rust-overlay";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -98,10 +109,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.elephant.follows = "elephant";
     };
-    # Does not follow nixpkgs: virglrenderer-nvidia and the guest Vulkan stack
-    # build from source against the nixpkgs this flake pins and tests.
+    # Follows nixpkgs because virgl_test_server loads the host's Mesa from
+    # /run/opengl-driver, which needs the same glibc. virglrenderer-nvidia and
+    # the guest Vulkan stack build from source, untested upstream on this pin.
     waydroid-nvidia-nix = {
       url = "github:yigexuanmu/waydroid-nvidia-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
   };
 

@@ -68,6 +68,8 @@
 
   users.users."${userConfig.username}" = {
     extraGroups = [ "wheel" "docker" "coral" ];
+    # Keeps the rex user service running with no one logged in.
+    linger = true;
   };
 
   # Temporary passwordless sudo for initial setup

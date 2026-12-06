@@ -1,0 +1,23 @@
+{
+  "shortcuts": [
+    {"keys": "ctrl+a>ctrl+a", "action": "pane.send_key", "args": {"key": "ctrl+a"}},
+
+    {"keys": "ctrl+a>ctrl+h", "action": "pane.focus", "args": {"direction": "left"}},
+    {"keys": "ctrl+a>ctrl+j", "action": "pane.focus", "args": {"direction": "down"}},
+    {"keys": "ctrl+a>ctrl+k", "action": "pane.focus", "args": {"direction": "up"}},
+    {"keys": "ctrl+a>ctrl+l", "action": "pane.focus", "args": {"direction": "right"}},
+
+    {"keys": "ctrl+a>shift+\\", "action": "pane.split", "args": {"direction": "right"}},
+    {"keys": "ctrl+a>\\", "action": "pane.split", "args": {"direction": "right"}},
+    {"keys": "ctrl+a>-", "action": "pane.split", "args": {"direction": "down"}},
+
+    {"keys": "ctrl+a>k", "action": "session.previous"},
+    {"keys": "ctrl+a>j", "action": "session.next"},
+    {"keys": "ctrl+a>c", "action": "session.new"},
+
+    {"keys": "ctrl+a>u", "action": "client.tab.next"},
+
+    {"keys": "ctrl+a>shift+=", "action": "pane.zoom"},
+    {"keys": "ctrl+a>[", "action": "pane.copy_mode"}
+  ]
+}

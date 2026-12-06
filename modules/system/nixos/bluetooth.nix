@@ -10,9 +10,9 @@
   # graphical-session ordering, and PartOf alone never starts the unit, hence
   # wantedBy.
   systemd.user.services.blueman-applet = {
-    after = [ "graphical-session.target" "eww.service" ];
-    # Not requires: an eww restart would cascade-stop the applet.
-    wants = [ "eww.service" ];
+    after = [ "graphical-session.target" "eww.service" "ironbar.service" ];
+    # Not requires: a bar restart would cascade-stop the applet.
+    wants = [ "eww.service" "ironbar.service" ];
     partOf = [ "graphical-session.target" ];
     wantedBy = [ "graphical-session.target" ];
     serviceConfig.ExecStart = lib.mkForce [

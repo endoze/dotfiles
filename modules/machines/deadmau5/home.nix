@@ -9,6 +9,9 @@
     ../../home/meta/gui-linux.nix
     ../../home/linux/walker.nix
     ../../home/linux/llm-lab.nix
+    ../../home/linux/rex.nix
+    ../../home/linux/rex-rune.nix
+    inputs.rex.homeManagerModules.default
     inputs.walker.homeManagerModules.default
   ];
 
@@ -28,6 +31,11 @@
       beetle-psx-hw
     ]))
     ventoy-full-gtk
+    # Skips upstream's clippy, test, and smoke-test pass, which roughly
+    # doubles the build.
+    (inputs.rex-rune.packages.${pkgs.stdenv.hostPlatform.system}.rex-rune.overrideAttrs {
+      doCheck = false;
+    })
     (inputs.claude-desktop.packages.${pkgs.stdenv.hostPlatform.system}.claude-desktop.override {
       nodePackages = { inherit (pkgs) asar; };
     })
@@ -41,9 +49,9 @@
     Unit = {
       Description = "Tailscale tray icon";
       PartOf = [ "graphical-session.target" ];
-      After = [ "graphical-session.target" "eww.service" ];
-      # Wants, not Requires: an eww restart must not cascade-stop the applet.
-      Wants = [ "eww.service" ];
+      After = [ "graphical-session.target" "eww.service" "ironbar.service" ];
+      # Wants, not Requires: a bar restart must not cascade-stop the applet.
+      Wants = [ "eww.service" "ironbar.service" ];
       ConditionEnvironment = "WAYLAND_DISPLAY";
     };
     Service = {

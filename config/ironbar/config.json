@@ -1,0 +1,225 @@
+{
+  "$schema": "https://f.ironb.ar/schema.json",
+  "name": "menubar",
+  "position": "top",
+  "anchor_to_edges": true,
+  "height": 38,
+  "layer": "top",
+  "exclusive_zone": true,
+  "popup_gap": 2,
+  "popup_autohide": false,
+  "ironvar_defaults": {
+    "vol_osd_device": "",
+    "vol_osd_low": "󰕿",
+    "vol_osd_high": "󰕾"
+  },
+  "start": [
+    {
+      "type": "custom",
+      "name": "powermenu",
+      "class": "logo-menu",
+      "bar": [
+        {
+          "type": "button",
+          "class": "logo",
+          "label": "\uf313",
+          "on_click": "!~/.config/ironbar/scripts/menu.sh toggle powermenu"
+        }
+      ],
+      "popup": [
+        {
+          "type": "box",
+          "class": "pm-glass",
+          "orientation": "vertical",
+          "widgets": [
+            {
+              "type": "button",
+              "class": "pm-item",
+              "on_click": "!~/.config/ironbar/scripts/menu.sh run powermenu systemctl suspend",
+              "widgets": [{ "type": "box", "halign": "start", "widgets": [{ "type": "label", "class": "pm-text", "label": "Sleep" }] }]
+            },
+            {
+              "type": "button",
+              "class": "pm-item",
+              "on_click": "!~/.config/ironbar/scripts/menu.sh run powermenu systemctl reboot",
+              "widgets": [{ "type": "box", "halign": "start", "widgets": [{ "type": "label", "class": "pm-text", "label": "Restart…" }] }]
+            },
+            {
+              "type": "button",
+              "class": "pm-item",
+              "on_click": "!~/.config/ironbar/scripts/menu.sh run powermenu systemctl poweroff",
+              "widgets": [{ "type": "box", "halign": "start", "widgets": [{ "type": "label", "class": "pm-text", "label": "Shut Down…" }] }]
+            },
+            { "type": "box", "class": "pm-sep" },
+            {
+              "type": "button",
+              "class": "pm-item",
+              "on_click": "!~/.config/ironbar/scripts/menu.sh run powermenu loginctl lock-session",
+              "widgets": [{ "type": "box", "halign": "start", "widgets": [{ "type": "label", "class": "pm-text", "label": "Lock Screen" }] }]
+            },
+            {
+              "type": "button",
+              "class": "pm-item",
+              "on_click": "!~/.config/ironbar/scripts/menu.sh run powermenu uwsm stop",
+              "widgets": [{ "type": "box", "halign": "start", "widgets": [{ "type": "label", "class": "pm-text", "label": "Log Out Endoze…" }] }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "custom",
+      "name": "appname",
+      "bar": [
+        {
+          "type": "label",
+          "class": "appname",
+          "label": "{{watch:~/.config/ironbar/scripts/activeapp.sh}}",
+          "truncate": { "mode": "end", "max_length": 18 }
+        }
+      ]
+    },
+    {
+      "type": "custom",
+      "name": "ws1",
+      "class": "ws",
+      "bar": [{ "type": "box", "valign": "center", "widgets": [{ "type": "button", "class": "ws-item", "label": "1", "on_click": "!hyprctl dispatch 'hl.dsp.focus({ workspace = 1 })'" }] }]
+    },
+    {
+      "type": "custom",
+      "name": "ws2",
+      "class": "ws",
+      "bar": [{ "type": "box", "valign": "center", "widgets": [{ "type": "button", "class": "ws-item", "label": "2", "on_click": "!hyprctl dispatch 'hl.dsp.focus({ workspace = 2 })'" }] }]
+    },
+    {
+      "type": "custom",
+      "name": "ws3",
+      "class": "ws",
+      "bar": [{ "type": "box", "valign": "center", "widgets": [{ "type": "button", "class": "ws-item", "label": "3", "on_click": "!hyprctl dispatch 'hl.dsp.focus({ workspace = 3 })'" }] }]
+    },
+    {
+      "type": "custom",
+      "name": "ws4",
+      "class": "ws",
+      "bar": [{ "type": "box", "valign": "center", "widgets": [{ "type": "button", "class": "ws-item", "label": "4", "on_click": "!hyprctl dispatch 'hl.dsp.focus({ workspace = 4 })'" }] }]
+    },
+    {
+      "type": "custom",
+      "name": "ws5",
+      "class": "ws",
+      "bar": [{ "type": "box", "valign": "center", "widgets": [{ "type": "button", "class": "ws-item", "label": "5", "on_click": "!hyprctl dispatch 'hl.dsp.focus({ workspace = 5 })'" }] }]
+    },
+    {
+      "type": "custom",
+      "name": "ws-watch",
+      "class": "watcher",
+      "bar": [{ "type": "label", "label": "{{watch:~/.config/ironbar/scripts/workspaces.sh}}" }]
+    }
+  ],
+  "end": [
+    {
+      "type": "tray",
+      "icon_size": 20
+    },
+    {
+      "type": "sys_info",
+      "format": [
+        "<span font_family='JetBrainsMono Nerd Font Propo' size='13.5pt' weight='normal'>󰍛</span>  {cpu_percent:1.0}%",
+        "<span font_family='JetBrainsMono Nerd Font Propo' size='13.5pt' weight='normal'>󰘚</span>  {memory_percent:1.0}%"
+      ],
+      "interval": { "cpu": 3, "memory": 3 }
+    },
+    {
+      "type": "custom",
+      "name": "volume",
+      "class": "vol-menu",
+      "bar": [
+        {
+          "type": "button",
+          "class": "stat vol glyph",
+          "label": "{{1000:~/.config/ironbar/scripts/volume.sh | cut -d' ' -f1}}",
+          "on_click": "!~/.config/ironbar/scripts/volume-osd.sh mute"
+        }
+      ],
+      "popup": [
+        {
+          "type": "box",
+          "class": "osd-glass",
+          "orientation": "vertical",
+          "widgets": [
+            {
+              "type": "box",
+              "halign": "start",
+              "widgets": [
+                {
+                  "type": "label",
+                  "class": "osd-device",
+                  "label": "#vol_osd_device",
+                  "truncate": { "mode": "end", "max_length": 32 }
+                }
+              ]
+            },
+            {
+              "type": "box",
+              "class": "osd-row",
+              "widgets": [
+                { "type": "label", "class": "osd-icon osd-icon-low", "label": "#vol_osd_low" },
+                {
+                  "type": "slider",
+                  "class": "osd-bar",
+                  "min": 0,
+                  "max": 100,
+                  "length": 170,
+                  "show_label": false,
+                  "value": "watch:~/.config/ironbar/scripts/volume-level.sh",
+                  "on_change": "!~/.config/ironbar/scripts/volume-osd.sh set $0"
+                },
+                { "type": "label", "class": "osd-icon osd-icon-high", "label": "#vol_osd_high" }
+              ]
+            },
+            {
+              "type": "box",
+              "class": "osd-ticks",
+              "widgets": [
+                { "type": "box", "class": "osd-tick" },
+                { "type": "box", "class": "osd-tick" },
+                { "type": "box", "class": "osd-tick" },
+                { "type": "box", "class": "osd-tick" },
+                { "type": "box", "class": "osd-tick" },
+                { "type": "box", "class": "osd-tick" },
+                { "type": "box", "class": "osd-tick" },
+                { "type": "box", "class": "osd-tick" },
+                { "type": "box", "class": "osd-tick" },
+                { "type": "box", "class": "osd-tick" },
+                { "type": "box", "class": "osd-tick" },
+                { "type": "box", "class": "osd-tick" },
+                { "type": "box", "class": "osd-tick" },
+                { "type": "box", "class": "osd-tick" },
+                { "type": "box", "class": "osd-tick" },
+                { "type": "box", "class": "osd-tick" }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "custom",
+      "name": "notifications",
+      "bar": [
+        {
+          "type": "button",
+          "class": "stat notif-btn glyph",
+          "label": "󰨚",
+          "tooltip": "Notifications",
+          "on_click": "!busctl --user call org.freedesktop.shirase.Control /org/freedesktop/shirase/Control org.freedesktop.shirase.Control ToggleCenter"
+        }
+      ]
+    },
+    {
+      "type": "clock",
+      "format": "%a %b %-d    %-I:%M %p",
+      "format_popup": "%A, %B %-d"
+    }
+  ]
+}
