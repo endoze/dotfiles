@@ -22,10 +22,11 @@ case "$active_class" in
       cut)   hyprctl dispatch 'hl.dsp.send_shortcut({ mods = "CTRL", key = "x", window = "activewindow" })' ;;
     esac
     ;;
-  # ghostty: terminals copy/paste with CTRL+SHIFT. Must use send_shortcut
-  # rather than wtype: hyprland swallows wtype's virtual-keyboard events
-  # while the SUPER from this bind is still physically held.
-  com.mitchellh.ghostty)
+  # ghostty, Rex Rune: terminals copy/paste with CTRL+SHIFT. Must use
+  # send_shortcut rather than wtype: hyprland swallows wtype's
+  # virtual-keyboard events while the SUPER from this bind is still
+  # physically held.
+  com.mitchellh.ghostty|dev.shuv.rex-rune)
     case "$action" in
       copy)  hyprctl dispatch 'hl.dsp.send_shortcut({ mods = "CTRL SHIFT", key = "c", window = "activewindow" })' ;;
       paste) hyprctl dispatch 'hl.dsp.send_shortcut({ mods = "CTRL SHIFT", key = "v", window = "activewindow" })' ;;
