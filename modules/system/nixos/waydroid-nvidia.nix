@@ -1,11 +1,10 @@
 # GPU-accelerated Waydroid on NVIDIA. Replaces stock Waydroid, so keep
-# virtualisation.waydroid off. Needs the open kernel modules: the closed
-# module has no DMA-BUF support.
+# virtualisation.waydroid off.
 #
-# State under /var/lib/waydroid is not declarative. One-time setup:
+# State under /var/lib/waydroid is not declarative. Run this once, and again
+# after every NVIDIA driver or waydroid-nvidia update:
 #
-#   sudo waydroid init
-#   sudo waydroid-nvidia-setup --refresh 120
+#   sudo waydroid-nvidia-setup --mode nvidia-prolapse --refresh 120
 { inputs, pkgs, ... }:
 
 let
@@ -15,29 +14,16 @@ let
   restoreFlag = "/run/waydroid-nvidia-restore-on-resume";
 in
 {
-  # `sudo waydroid-nvidia-setup` needs readelf and python3 on root's PATH.
-  environment.systemPackages = [ pkgs.binutils pkgs.python3 ];
-
   services.waydroid-nvidia = {
     enable = true;
 
     # Avoids applying the flake's overlay system-wide for one package.
     package = waydroid-nvidia;
 
+    mode = "nvidia-prolapse";
+
     refreshRate = 120;
   };
-
-  # The stock waydroid module sets these and waydroid-nvidia doesn't; without
-  # them Android has no network.
-  networking.firewall.trustedInterfaces = [ "waydroid0" ];
-  systemd.tmpfiles.rules = [ "d /var/lib/misc 0755 root root -" ];
-
-  # waydroid-net.sh calls awk and getent, which its wrapper doesn't put on PATH.
-  systemd.services.waydroid-container.path = [ pkgs.gawk pkgs.getent ];
-
-  # The unit is global, so the greeter's instance would otherwise bind the
-  # shared socket first and leave it stale, blocking the real user's server.
-  systemd.user.services.wd-venus.unitConfig.ConditionUser = "!greeter";
 
   # The container and its GPU state don't survive suspend; resuming with it
   # running hangs it. The session is deliberately not restarted on resume.
