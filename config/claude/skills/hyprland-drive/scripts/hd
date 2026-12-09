@@ -1,0 +1,238 @@
+#!/usr/bin/env bash
+# hd: drive GUI windows on Hyprland 0.57+ (Lua config) for UI testing.
+# Run `hd help` for the subcommands. Prints JSON or file paths; errors go to
+# stderr with exit 1.
+
+set -euo pipefail
+
+STATE_DIR="${XDG_RUNTIME_DIR:-/tmp}/hyprland-drive"
+mkdir -p "$STATE_DIR"
+
+die() {
+  echo "hd: $*" >&2
+  exit 1
+}
+
+# Finds the Hyprland instance and Wayland display when the caller's
+# environment lacks them, as a non-graphical shell does.
+setup_env() {
+  if [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+    local dirs=("/run/user/$(id -u)/hypr"/*/)
+    [ "${#dirs[@]}" -eq 1 ] || die "expected one Hyprland instance, found ${#dirs[@]}"
+    HYPRLAND_INSTANCE_SIGNATURE=$(basename "${dirs[0]}")
+    export HYPRLAND_INSTANCE_SIGNATURE
+  fi
+
+  if [ -z "${WAYLAND_DISPLAY:-}" ]; then
+    local sockets=("/run/user/$(id -u)"/wayland-[0-9])
+    [ -e "${sockets[0]}" ] || die "no Wayland socket found"
+    WAYLAND_DISPLAY=$(basename "${sockets[0]}")
+    export WAYLAND_DISPLAY
+  fi
+}
+
+# Runs a Hyprland dispatcher, given as a Lua expression.
+dispatch() {
+  local out
+  out=$(hyprctl dispatch "$1")
+  [ "$out" = "ok" ] || die "dispatch failed: $1: $out"
+}
+
+# Runs Lua in Hyprland and prints what it returns. `hyprctl eval` itself only
+# answers "ok", so the result goes through a file.
+lua() {
+  local file="$STATE_DIR/lua-out"
+  rm -f "$file"
+  hyprctl eval "local __v = (function() $1 end)() local __f = io.open('$file', 'w') __f:write(tostring(__v)) __f:close()" >/dev/null
+  [ -f "$file" ] || die "lua failed: $1"
+  cat "$file"
+}
+
+# Prints the client JSON for a window address (0x...).
+window() {
+  hyprctl clients -j | jq -e --arg a "$1" '.[] | select(.address == $a)' ||
+    die "no window with address $1"
+}
+
+# Finds the grim binary, which hyprshot pulls in without putting on PATH.
+grim_bin() {
+  if command -v grim >/dev/null; then
+    command -v grim
+    return
+  fi
+
+  local found
+  found=$(ls -d /nix/store/*-grim-*/bin/grim 2>/dev/null | tail -1 || true)
+  [ -n "$found" ] || found=$(nix shell nixpkgs#grim -c sh -c 'command -v grim')
+  echo "$found"
+}
+
+# Finds wlrctl, fetching it from nixpkgs once.
+wlrctl_bin() {
+  local cache="$STATE_DIR/wlrctl-path"
+
+  if command -v wlrctl >/dev/null; then
+    command -v wlrctl
+  elif [ -x "$(cat "$cache" 2>/dev/null)" ]; then
+    cat "$cache"
+  else
+    nix shell nixpkgs#wlrctl -c sh -c 'command -v wlrctl' | tee "$cache"
+  fi
+}
+
+cmd_help() {
+  cat <<'EOF'
+hd windows [class]                    list windows (address, class, title, workspace, pid, stableId)
+hd launch <ws> <class> <log> -- cmd…  start cmd with its window on hidden workspace <ws>, print its window
+hd shot <address> <out.png>           capture one window, even on a hidden workspace
+hd key <address> <mods> <key>         send a key to a window without focusing it ("" for no mods)
+hd type <address> <text>              type text into a window without focusing it
+hd borrow <ws>                        show workspace <ws>, remembering the one shown now
+hd click <address> <x> <y> [button]   click at x,y in that window's screenshot pixels (needs borrow)
+hd hover <address> <x> <y>            move the pointer there without clicking (needs borrow)
+hd giveback                           show the workspace shown before borrow
+hd lua '<lua body returning a value>' run Lua in Hyprland and print the result
+EOF
+}
+
+cmd_windows() {
+  hyprctl clients -j | jq -c --arg c "${1:-}" '.[] | select($c == "" or .class == $c)
+    | {address, class, title, workspace: .workspace.name, pid, stableId, at, size}'
+}
+
+cmd_launch() {
+  [ "$#" -ge 5 ] && [ "$4" = "--" ] || die "usage: hd launch <ws> <class> <log> -- cmd…"
+
+  local ws=$1 class=$2 log=$3
+  shift 4
+
+  local rule="hd_rule_${class//[^A-Za-z0-9]/_}"
+  local before
+  before=$(hyprctl clients -j | jq -c --arg c "$class" '[.[] | select(.class == $c) | .address]')
+
+  hyprctl eval "if _G.$rule then _G.$rule:set_enabled(false) end
+    _G.$rule = hl.window_rule({ match = { class = '^($class)\$' }, workspace = '$ws silent', render_unfocused = true })" >/dev/null
+
+  setsid nohup "$@" >"$log" 2>&1 &
+
+  local address=""
+
+  for _ in $(seq 1 120); do
+    address=$(hyprctl clients -j | jq -r --arg c "$class" --argjson b "$before" \
+      '[.[] | select(.class == $c and (.address as $a | $b | index($a) | not))][0].address // empty')
+    [ -n "$address" ] && break
+    sleep 0.5
+  done
+
+  hyprctl eval "_G.$rule:set_enabled(false)" >/dev/null
+  [ -n "$address" ] || die "no new $class window within 60s; see $log"
+
+  window "$address" | jq -c '{address, class, workspace: .workspace.name, pid, stableId}'
+}
+
+cmd_shot() {
+  [ "$#" -eq 2 ] || die "usage: hd shot <address> <out.png>"
+
+  local id
+  id=$(window "$1" | jq -r .stableId)
+  "$(grim_bin)" -T "$id" "$2"
+  echo "$2"
+}
+
+cmd_key() {
+  [ "$#" -eq 3 ] || die "usage: hd key <address> <mods> <key>"
+  window "$1" >/dev/null
+  dispatch "hl.dsp.send_shortcut({ mods = \"$2\", key = \"$3\", window = \"address:$1\" })"
+}
+
+cmd_type() {
+  [ "$#" -eq 2 ] || die "usage: hd type <address> <text>"
+  window "$1" >/dev/null
+
+  local text=$2 c mods key
+
+  for ((i = 0; i < ${#text}; i++)); do
+    c=${text:i:1}
+    mods=""
+
+    case "$c" in
+      [a-z0-9]) key=$c ;;
+      [A-Z]) mods="SHIFT" key=${c,,} ;;
+      " ") key=space ;;
+      ".") key=period ;;
+      ",") key=comma ;;
+      "-") key=minus ;;
+      "/") key=slash ;;
+      ":") mods="SHIFT" key=semicolon ;;
+      ";") key=semicolon ;;
+      "'") key=apostrophe ;;
+      "@") mods="SHIFT" key=2 ;;
+      "#") mods="SHIFT" key=3 ;;
+      "_") mods="SHIFT" key=minus ;;
+      "?") mods="SHIFT" key=slash ;;
+      "!") mods="SHIFT" key=1 ;;
+      *) die "cannot type '$c'; send it with hd key" ;;
+    esac
+
+    dispatch "hl.dsp.send_shortcut({ mods = \"$mods\", key = \"$key\", window = \"address:$1\" })"
+  done
+}
+
+cmd_borrow() {
+  [ "$#" -eq 1 ] || die "usage: hd borrow <ws>"
+
+  local saved="$STATE_DIR/borrowed-from"
+  [ -f "$saved" ] || hyprctl activeworkspace -j | jq -r .id >"$saved"
+  dispatch "hl.dsp.focus({ workspace = $1 })"
+  sleep 0.5
+}
+
+cmd_giveback() {
+  local saved="$STATE_DIR/borrowed-from"
+  [ -f "$saved" ] || die "nothing borrowed"
+  dispatch "hl.dsp.focus({ workspace = $(cat "$saved") })"
+  rm -f "$saved"
+}
+
+# Moves the pointer to x,y in a window's screenshot pixels: the window's
+# logical position plus the pixels divided by its monitor's scale.
+point() {
+  local info scale x y
+  info=$(window "$1")
+
+  [ "$(echo "$info" | jq -r .workspace.id)" = "$(hyprctl activeworkspace -j | jq -r .id)" ] ||
+    die "window is not on the shown workspace; run hd borrow first"
+
+  scale=$(hyprctl monitors -j | jq -r --argjson m "$(echo "$info" | jq .monitor)" '.[] | select(.id == $m) | .scale')
+  x=$(echo "$info" | jq -r --argjson px "$2" --argjson s "$scale" '(.at[0] + $px / $s) | floor')
+  y=$(echo "$info" | jq -r --argjson px "$3" --argjson s "$scale" '(.at[1] + $px / $s) | floor')
+  dispatch "hl.dsp.cursor.move({ x = $x, y = $y })"
+  sleep 0.2
+}
+
+cmd_click() {
+  [ "$#" -ge 3 ] || die "usage: hd click <address> <x> <y> [left|right|middle]"
+  point "$1" "$2" "$3"
+  "$(wlrctl_bin)" pointer click "${4:-left}"
+}
+
+cmd_hover() {
+  [ "$#" -eq 3 ] || die "usage: hd hover <address> <x> <y>"
+  point "$1" "$2" "$3"
+}
+
+cmd_lua() {
+  [ "$#" -eq 1 ] || die "usage: hd lua '<lua body returning a value>'"
+  lua "$1"
+  echo
+}
+
+setup_env
+
+command=${1:-help}
+shift || true
+
+case "$command" in
+  windows | launch | shot | key | type | borrow | giveback | click | hover | lua | help) "cmd_$command" "$@" ;;
+  *) die "unknown command $command; see hd help" ;;
+esac

@@ -45,7 +45,7 @@ let
     pane_header = "auto";
     pane_padding = 8.0;
     terminal = {
-      copy_on_selection = false;
+      copy_on_selection = true;
       cursor_force = false;
       cursor_style = "block";
       font = {
