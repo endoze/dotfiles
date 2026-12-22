@@ -26,7 +26,10 @@
   systemd.user.services.hyprpolkitagent-reregister = {
     Unit = {
       Description = "Restart hyprpolkitagent when polkitd restarts";
-      After = [ "hyprpolkitagent.service" ];
+      After = [
+        config.wayland.systemd.target
+        "hyprpolkitagent.service"
+      ];
       PartOf = [ config.wayland.systemd.target ];
     };
     Service = {

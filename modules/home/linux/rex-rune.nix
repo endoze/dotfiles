@@ -7,7 +7,7 @@
   Rune-specific overrides on top, linked in place because the app reads that
   file and never writes it.
 */
-{ config, lib, pkgs, userConfig, ... }:
+{ config, lib, pkgs, userConfig, systemConfig, ... }:
 
 let
   /** `workspace.json` keys to enforce. Sizes are logical pixels before `ui_scale`. */
@@ -22,7 +22,7 @@ let
       {
         collapsed = false;
         endpoint = "unix:///run/user/1000/rex/server.sock";
-        label = "deadmau5";
+        label = systemConfig.hostName;
       }
     ];
     interface = {
