@@ -13,7 +13,8 @@ no shell variables or `$(...)`.
 1. **Gather PR data**: `gh pr view <num> --repo <owner>/<repo> --json title,body,url,state,isDraft,reviewDecision`
    for each PR. `state` is `OPEN`, `MERGED`, or `CLOSED`.
 2. **Pick the config** for each PR's repo from the SKILL.md table. Flightline
-   Forge PRs go to `FF` even when they mention an old `MCTB-*` key.
+   Forge PRs go to `FF1` (pass `-p FF1` to `issue create`) even when they
+   mention an old `FF-*` or `MCTB-*` key.
 3. **Confirm decisions** when scope is non-trivial (see Confirmation below).
 4. **Create each ticket** (see Create).
 5. **Set status** from the PR state (see Status sync).

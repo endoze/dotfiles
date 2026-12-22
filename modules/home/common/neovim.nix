@@ -33,7 +33,8 @@
     ktlint
     mago
     nixpkgs-fmt
-    prettierd
+    oxfmt
+    oxlint
     shfmt
     stylua
 

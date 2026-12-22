@@ -6,9 +6,9 @@ argument-hint: "[pr-number ...]"
 
 # Address PR feedback
 
-Jujutsu only, never git. Never comment on, reply to, or resolve anything on the PR unless the user asks.
+Jujutsu only, never git. Never comment on or reply to anything on the PR unless the user asks.
 
-A pushed fix is the reply. When the fix does what the reviewer asked, the item is handled once it is pushed: it needs no written reply, and resolving the thread needs none either. That includes a reviewer's note that a thread "still needs a reply". Draft a reply only where the fix deviates from the ask, or the code deliberately keeps something nonstandard, and the reply says why.
+A pushed fix is the reply. When the fix does what the reviewer asked, the item is handled once it is pushed: it needs no written reply, including when a reviewer notes that a thread "still needs a reply". After the push, resolve each thread whose fix does what the reviewer asked (`resolveReviewThread` with the thread's `id`). Leave a thread open when the fix deviates from the ask, the code deliberately keeps something nonstandard, or part of the ask lives outside the stack. For the first two, draft a reply that says why. For the third, tell the user what remains.
 
 ## 1. Map the stack
 
@@ -27,7 +27,7 @@ Per PR, get every source: review threads with replies and resolution state, revi
 ```bash
 gh api graphql -F owner='{owner}' -F repo='{repo}' -F n=<n> -f query='
 query($owner:String!,$repo:String!,$n:Int!){repository(owner:$owner,name:$repo){pullRequest(number:$n){
-  reviewThreads(first:100){nodes{isResolved isOutdated path line
+  reviewThreads(first:100){nodes{id isResolved isOutdated path line
     comments(first:50){nodes{author{login} body url}}}}
   reviews(first:100){nodes{author{login} state body}}
   comments(first:100){nodes{author{login} body url}}}}}'
@@ -73,5 +73,7 @@ Do not push. If the user asks to push, push only the stack's bookmarks by name:
 ```bash
 jj git push -b <bookmark-1> -b <bookmark-2> ...
 ```
+
+Then resolve the handled threads on each pushed PR, as the top of this skill says.
 
 A push opens a second round: reviewers (Copilot always) re-review every pushed PR, and CI reruns. Wait for both to finish: watch every PR in the stack with the `watch-ci` skill, which judges each PR on its newest head (a push can cancel an earlier run, which shows red). Then repeat step 2 on every PR in the stack and report what is new. The work is done when every PR's newest CI run passes and no thread is left unverified.

@@ -2,8 +2,10 @@
   Rex Rune desktop client preferences. Each switch deep-merges `settings`
   into the app's `workspace.json` and leaves its other keys (open sessions,
   sidebar, window size) alone. Changing one of these keys in the app lasts
-  until the next switch. Keybindings live in `config/rex-rune/shortcuts.json`,
-  linked in place because the app reads that file and never writes it.
+  until the next switch. Key bindings come from the rex server's `init.lua`
+  (`config/rex/init.lua`). `config/rex-rune/shortcuts.json` holds only
+  Rune-specific overrides on top, linked in place because the app reads that
+  file and never writes it.
 */
 { config, lib, pkgs, userConfig, ... }:
 

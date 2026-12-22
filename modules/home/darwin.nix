@@ -19,4 +19,8 @@
     enable = true;
     pinentry.package = pkgs.pinentry_mac;
   };
+
+  # gpg-agent --supervised needs systemd socket activation, so under launchd
+  # it exits 2 and respawns forever. gpg autostarts the agent on demand.
+  launchd.agents.gpg-agent.enable = lib.mkForce false;
 }

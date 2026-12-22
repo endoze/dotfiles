@@ -22,24 +22,32 @@ literally in the command. No exceptions.**
 | -------------------- | -------------------------------------------- | ----------- |
 | `chronos`            | `-c ~/Projects/chronos/.jira.yml`            | `CTB`       |
 | `omnius-mc`          | `-c ~/Projects/omnius-mc/.jira.yml`          | `MCTB`      |
-| `f-forge`            | `-c ~/Projects/f-forge/.jira.yml`            | `FF`        |
+| `f-forge`            | `-c ~/Projects/f-forge/.jira.yml`            | `FF1`       |
 | anything else        | STOP — ask the user which `.jira.yml` to use | —           |
 
 ```bash
 jira -c ~/Projects/chronos/.jira.yml me
 ```
 
-### Flightline Forge (`f-forge`) lives on `FF`, not `MCTB`
+### Flightline Forge (`f-forge`) lives on `FF1`
 
-Flightline Forge work used to be tracked on the `MCTB` board and was migrated to
-its own `FF` project. `MCTB` is now Mission Command / Omnius work only.
+Flightline Forge has moved twice: from `MCTB` to `FF`, then to `FF1`
+("Flightline Forge", board "FF1 board", id 366). `FF` is archived, and `MCTB`
+is Mission Command / Omnius work only.
 
-- In `f-forge`, always use `-c ~/Projects/f-forge/.jira.yml` (project `FF`).
-- Old `MCTB-*` keys for migrated issues still resolve, because Jira redirects a
-  moved issue's old key. A live `MCTB-*` key in an f-forge branch name, commit
-  message, or PR body is a pre-migration reference, NOT a reason to use the
-  omnius-mc config. Look the issue up under `FF`.
-- Never file new Flightline Forge issues on `MCTB`.
+- In `f-forge`, always use `-c ~/Projects/f-forge/.jira.yml`.
+- Commands that pick a project (`issue list`, `issue create`, `epic list`,
+  `epic create`, `board list`) also need `-p FF1`: the config file still names
+  `FF`, and a search there finds nothing.
+- An `FF-*` or `MCTB-*` key in an f-forge branch name, commit message, or PR
+  body is a pre-migration reference. Look the issue up under `FF1`, with the
+  f-forge config.
+- File new Flightline Forge issues on `FF1`.
+
+```bash
+jira -c ~/Projects/f-forge/.jira.yml issue view FF1-241
+jira -c ~/Projects/f-forge/.jira.yml -p FF1 issue list --plain
+```
 
 ### C2AI Security & Compliance (`CSC`) spans repos
 
@@ -68,8 +76,9 @@ jira -c ~/Projects/chronos/.jira.yml -p CSC issue list --plain
 - "It probably uses the default config" — no, pass the full `-c` path.
 - Worktrees: a worktree under `chronos/.worktrees/...` still uses the chronos path, and
   one under `f-forge/.worktrees/...` still uses the f-forge path.
-- Reaching for the omnius-mc config in `f-forge` because you saw an `MCTB-*` key
-  — see the Flightline Forge note above.
+- Reaching for the omnius-mc config in `f-forge` because you saw an `MCTB-*` key,
+  or listing f-forge issues without `-p FF1`. See the Flightline Forge note
+  above.
 - Asking for a config, or reaching for the f-forge one, because you saw a
   `CSC-*` key. See the CSC note above.
 

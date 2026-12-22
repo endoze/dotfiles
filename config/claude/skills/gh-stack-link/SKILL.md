@@ -1,14 +1,14 @@
 ---
 name: gh-stack-link
-description: Link already-created PRs into GitHub's native stacked-PR UI with the gh-stack extension. Use when the user asks to link, stack, or connect PRs in GitHub's stack UI, adds a PR on top of an existing stack, or mentions gh-stack or `gh stack`.
+description: Link already-created PRs into GitHub's native stacked-PR UI, or merge a linked stack, with the gh-stack extension. Use when the user asks to link, stack, connect or merge a PR stack, adds a PR on top of an existing stack, or mentions gh-stack or `gh stack`.
 argument-hint: "[pr-number ...]"
 ---
 
-# Link a PR stack
+# Link or merge a PR stack
 
 Stacks are created and managed with jujutsu. `gh-stack` is used for
-exactly one thing: linking already-created PRs into GitHub's native
-stacked-PR UI. Nothing else.
+exactly two things: linking already-created PRs into GitHub's native
+stacked-PR UI, and merging a linked stack. Nothing else.
 
 ## Rules
 
@@ -42,3 +42,16 @@ stacked-PR UI. Nothing else.
 
 `link` is additive: it only adds PRs to a stack and never removes
 existing members, so it is safe to re-run when a PR is added on top.
+
+## Merge a stack
+
+Merge only when the user asks. Confirm the stack is linked and every PR
+is open and not a draft, then merge from the top PR:
+
+```bash
+gh-stack merge <top-pr> --merge-method <merge|squash|rebase>
+```
+
+It merges that PR and every unmerged PR below it, all or nothing. Always
+pass the method, because without one gh-stack reuses the last one. Never
+use `gh pr merge` on a PR in a stack, because it can't merge a stack.
