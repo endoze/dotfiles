@@ -3,6 +3,7 @@
 {
   imports = [
     ./darwin/attic-cache.nix
+    ./darwin/ncmsize.nix
     ./darwin/nix-gc.nix
     ./darwin/ssh-agent-link.nix
     ./darwin/swiftformat.nix
