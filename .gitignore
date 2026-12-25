@@ -10,6 +10,10 @@ config/hypr/current-wallpaper
 config/monban/*
 /scripts
 
+# nix build output links
+result
+result-*
+
 # Unencrypted secrets (encrypted versions are committed)
 secrets/dosvec.yaml
 secrets/k3s-secrets.yaml
