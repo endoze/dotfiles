@@ -47,6 +47,7 @@
       enable = true;
       settings = {
         PasswordAuthentication = false;
+        KbdInteractiveAuthentication = false;
         PermitRootLogin = "no";
         Macs = [
           "hmac-sha2-512-etm@openssh.com"
